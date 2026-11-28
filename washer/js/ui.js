@@ -2,7 +2,7 @@
 // Super Splash: menus, saving, input and the main loop
 const SAVE_KEY = 'supersplash-v1';
 const SAVE_DEF = { gender: 'boy', skin: 0, hair: 0, sound: true, music: true, voice: true, diff: 'medium', nomon: false, coins: 0, unlocked: 1, done: [],
-  up: { pressure: 0, tank: 0, soap: false, hose: false, longhose: false, boots: false, balloon: false, rainbow: false, storm: false }, storms: 0, nozzles: ['fan'], noz: 'fan', hats: ['none'], hat: 'none', colors: ['yellow'], color: 'yellow', seenIntro: false, ver: 2 };
+  up: { pressure: 0, tank: 0, soap: false, hose: false, longhose: false, hugehose: false, boots: false, balloon: false, rainbow: false, storm: false, shower: false }, storms: 0, shw: false, nozzles: ['fan'], noz: 'fan', hats: ['none'], hat: 'none', colors: ['yellow'], color: 'yellow', seenIntro: false, ver: 2 };
 function loadSave() {
   const d = JSON.parse(JSON.stringify(SAVE_DEF));
   // the save is kept twice (v1.25); if the main copy is missing or broken the backup is used, so progress is never lost to a bad read
@@ -179,6 +179,7 @@ const UI = (() => {
     // extras (v1.30): fire hose for red hydrants; soap only after Pressure is maxed
     item(g, iconCanvas(44, hoseIcon), 'Fire hose', 'Hooks onto red hydrants: sprays far and strong', SAVE.up.hose ? 'using' : 'buy', HOSE_COST, () => { SAVE.up.hose = true; });
     item(g, iconCanvas(44, (c, s) => { hoseIcon(c, s); hoseIcon(c, s * 0.6); }), 'Long hose', SAVE.up.hose ? 'Twice as long: walk farther from the hydrant' : 'Buy the Fire hose first', SAVE.up.longhose ? 'using' : SAVE.up.hose ? 'buy' : 'locked', LONGHOSE_COST, () => { SAVE.up.longhose = true; });
+    item(g, iconCanvas(44, (c, s) => { hoseIcon(c, s); hoseIcon(c, s * 0.7); hoseIcon(c, s * 0.45); }), 'Giant hose', SAVE.up.longhose ? '4 times as long: walk really far from the hydrant' : 'Buy the Long hose first', SAVE.up.hugehose ? 'using' : SAVE.up.longhose ? 'buy' : 'locked', HUGEHOSE_COST, () => { SAVE.up.hugehose = true; });
     item(g, iconCanvas(44, stormIcon), 'Storm machine', 'Tap it in a level: a thunderstorm washes away monsters', SAVE.up.storm ? 'using' : 'buy', STORM_COST, () => { SAVE.up.storm = true; SAVE.storms = Math.max(1, SAVE.storms || 0); });
     item(g, iconCanvas(44, stormIcon), 'Storm refill', SAVE.up.storm ? `One more storm (have ${SAVE.storms || 0})` : 'Buy the Storm machine first', !SAVE.up.storm ? 'locked' : (SAVE.storms || 0) >= STORM_MAX ? 'max' : 'buy', STORM_REFILL_COST, () => { SAVE.storms = (SAVE.storms || 0) + 1; });
     const soapOk = pl >= PRESSURE.length - 1;
@@ -186,6 +187,7 @@ const UI = (() => {
     g = sec('Gadgets');
     item(g, iconCanvas(44, bootsIcon), 'Jet boots', 'Hold jump in the air to float', SAVE.up.boots ? 'using' : 'buy', BOOTS_COST, () => { SAVE.up.boots = true; });
     item(g, iconCanvas(44, balloonIcon), 'Water balloons', 'Throw balloons that splash a big spot clean', SAVE.up.balloon ? 'using' : 'buy', BALLOON_COST, () => { SAVE.up.balloon = true; });
+    item(g, iconCanvas(44, showerIcon), 'Shower head', SAVE.up.shower ? 'Tap the shower button on the left to switch' : 'Sprinkle lots of drops, great with soap!', SAVE.up.shower ? 'using' : 'buy', SHOWER_COST, () => { SAVE.up.shower = true; SAVE.shw = true; });
     item(g, iconCanvas(44, rainbowIcon), 'Rainbow water', SAVE.up.rainbow ? 'Tap to turn it on or off' : 'Spray every color!', SAVE.rbw ? 'using' : SAVE.up.rainbow ? 'owned' : 'buy', RAINBOW_COST,
       () => { SAVE.up.rainbow = true; SAVE.rbw = true; }, () => { SAVE.rbw = true; }, () => { SAVE.rbw = false; });
     g = sec('Hats');
@@ -211,6 +213,11 @@ const UI = (() => {
   }
   function hoseIcon(c, s) { c.lineCap = 'round'; for (const [col, lw] of [[OUT, 8], ['#e8443a', 5]]) { c.beginPath(); c.arc(s * 0.45, s * 0.55, s * 0.28, 0.3, TAU * 0.95); c.lineTo(s * 0.88, s * 0.3); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); } rrect(c, s * 0.8, s * 0.2, 8, 8, 2); paint(c, '#ffd23f', 2); }
   function bootsIcon(c, s) { for (const bx of [0.2, 0.52]) { poly(c, [s * bx, s * 0.2, s * (bx + 0.16), s * 0.2, s * (bx + 0.16), s * 0.55, s * (bx + 0.3), s * 0.6, s * (bx + 0.3), s * 0.72, s * bx, s * 0.72]); paint(c, '#e8443a', 2.5); for (const k of [0, 1]) { c.globalAlpha = 0.8; circ(c, s * (bx + 0.08 + k * 0.12), s * 0.86, s * 0.06); c.fillStyle = '#7fd3ff'; c.fill(); c.globalAlpha = 1; } } }
+  function showerIcon(c, s) {
+    c.lineCap = 'round'; line(c, s * 0.18, s * 0.2, s * 0.42, s * 0.34, OUT, 9); line(c, s * 0.18, s * 0.2, s * 0.42, s * 0.34, '#9aa1b3', 5);
+    c.save(); c.translate(s * 0.5, s * 0.38); c.rotate(0.55); rrect(c, -s * 0.16, -s * 0.06, s * 0.32, s * 0.12, 4); paint(c, '#d8dde8', 2.5); c.restore();
+    for (let k = 0; k < 7; k++) { const a = 0.35 + k * 0.17, d = s * (0.22 + (k % 3) * 0.1); circ(c, s * 0.55 + Math.cos(a) * d, s * 0.48 + Math.sin(a) * d, s * 0.035 + 1); c.fillStyle = '#3a8cf0'; c.fill(); }
+  }
   function balloonIcon(c, s) { drawWaterBalloon(c, { x: s * 0.5, y: s * 0.45, t: 0 }, '#5ab8ff'); }
   function rainbowIcon(c, s) { c.lineCap = 'round'; ['#ef4a3c', '#ffb627', '#ffd23f', '#43c46b', '#3a8cf0', '#9b5de5'].forEach((col, i) => { c.beginPath(); c.arc(s * 0.5, s * 0.72, s * (0.42 - i * 0.055), Math.PI, TAU); c.strokeStyle = col; c.lineWidth = s * 0.06; c.stroke(); }); }
   function stormIcon(c, s) { poly(c, [s * 0.52, s * 0.5, s * 0.38, s * 0.74, s * 0.5, s * 0.74, s * 0.42, s * 0.95, s * 0.66, s * 0.66, s * 0.54, s * 0.66, s * 0.62, s * 0.5]); paint(c, '#ffd23f', 2); for (const [x, y, r] of [[0.32, 0.38, 0.17], [0.55, 0.3, 0.22], [0.75, 0.42, 0.15]]) { circ(c, s * x, s * y, s * r); paint(c, '#6a7090', 2); } }
@@ -261,6 +268,8 @@ const UI = (() => {
     };
     if (SAVE.up.hose) tool(!G.storm, hoseIcon, null, () => { Sfx.click(); banner(G.storm ? 'Hose waits for the storm' : 'Fire hose: go to a red hydrant'); });
     if (SAVE.up.storm) tool(!!G.storm, stormIcon, SAVE.storms || 0, startStorm);
+    // shower head (v1.43): lit = drops instead of the straight stream
+    if (SAVE.up.shower) tool(SAVE.shw, showerIcon, null, () => { Sfx.click(); SAVE.shw = !SAVE.shw; persist(); banner(SAVE.shw ? 'Shower spray!' : 'Straight jet!'); });
   }
   function drawFace() {
     const cv = $('face'), c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);

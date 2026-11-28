@@ -28,11 +28,13 @@ const PRESSURE_COST = [30, 60, 100, 150, 220];
 const TANK = [100, 150, 210, 280, 360];
 const TANK_COST = [20, 45, 80, 120];
 // extras (v1.30): soap needs Pressure maxed; the fire hose hooks onto red hydrants
-const SOAP_COST = 200, HOSE_COST = 150, LONGHOSE_COST = 100;
-// fire hose reach from its hydrant before it unhooks; the Long hose (v1.35, needs the Fire hose) doubles it
+const SOAP_COST = 200, HOSE_COST = 150, LONGHOSE_COST = 100, HUGEHOSE_COST = 250;
+// fire hose reach from its hydrant before it unhooks; the Long hose (v1.35, needs the Fire hose) doubles it, the Giant hose (v1.43, needs the Long hose) makes it 4x
 const HOSE_LEN = 450;
+// coins floating in rows (coin rows, tunnels) are worth 5 each (v1.43)
+const ROW_COIN = 5;
 // gadgets (v1.36): jet boots hover, water balloons, rainbow water (looks only)
-const BOOTS_COST = 150, BALLOON_COST = 120, RAINBOW_COST = 60;
+const BOOTS_COST = 150, BALLOON_COST = 120, RAINBOW_COST = 60, SHOWER_COST = 100;
 const JET_TIME = 1.2;                                           // seconds of hover per jump
 // storm machine (v1.37): each refill is one thunderstorm, here and now, washing monsters (and Sir Sludgington) in its area
 const STORM_COST = 250, STORM_REFILL_COST = 40, STORM_MAX = 9;  // the machine comes with 1 storm; refills up to STORM_MAX

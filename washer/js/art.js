@@ -164,6 +164,34 @@ function drawKidSwim(c, k) {
   c.save(); c.translate(31, -6); c.rotate(0.12); kidHead(c, Object.assign({}, k, { dive: true, moving: true })); c.restore();
   c.restore();
 }
+// ladder pose (v1.43): seen from the back, washer pack in the middle, hands on the rungs and feet stepping in turn
+// (k.climb = climb phase). Same origin as drawKid (feet)
+function drawKidClimb(c, k) {
+  const girl = k.g === 'girl', skin = SKINS[k.skin || 0], hair = HAIRS[k.hair || 0], s = Math.sin(k.climb || 0);
+  const shirt = girl ? '#ff7eb6' : '#e8443a', pants = girl ? '#7c5cd6' : '#3f6fb5';
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [hx, up] of [[-6, Math.max(0, s)], [6, Math.max(0, -s)]]) { const fy = -2 - up * 12; limb(c, hx, -26, hx, fy - 3, pants, 7); rrect(c, hx - 7, fy - 8, 14, 9, 4); paint(c, '#ffd23f', 2.5); }
+  rrect(c, -12, -58, 24, 34, 9); paint(c, shirt);
+  if (girl) { poly(c, [-10, -46, 10, -46, 15, -20, -15, -20]); paint(c, pants, 2.5); }
+  else { rrect(c, -10, -46, 20, 22, 4); paint(c, pants, 2.5); }
+  line(c, -7, -58, 7, -40, pants, 3); line(c, 7, -58, -7, -40, pants, 3);
+  // washer pack in the middle of the back, wand clipped across it
+  rrect(c, -8, -57, 16, 29, 5); paint(c, k.wcol || '#ffc928');
+  rrect(c, -5, -62, 10, 6, 3); paint(c, '#555', 2);
+  circ(c, 0, -44, 4); paint(c, '#fff', 2); line(c, 0, -44, 2, -47, '#e33', 1.5);
+  line(c, -15, -32, 13, -56, OUT, 8); line(c, -15, -32, 13, -56, '#a7adb8', 4); circ(c, 14, -57, 4.5); paint(c, nozzleColor(k.noz, k.t), 2);
+  // arms up to the rungs beside the head, one hand higher than the other
+  for (const [sx, hy] of [[-12, -98 - s * 8], [12, -98 + s * 8]]) { const hx = sx * 2.1; limb(c, sx, -54, hx, hy, shirt, 6); circ(c, hx, hy, 4.5); paint(c, skin, 2); }
+  // head from the back: hair all over, ears, goggle strap, ponytail down the middle
+  c.save(); c.translate(0, -74);
+  circ(c, -19, 2, 5); paint(c, skin, 2.5); circ(c, 19, 2, 5); paint(c, skin, 2.5);
+  circ(c, 0, 0, 19); paint(c, hair, 3);
+  c.beginPath(); c.moveTo(-19, -7); c.quadraticCurveTo(0, -1, 19, -7); c.strokeStyle = '#333'; c.lineWidth = 4; c.stroke();
+  if (girl) { ell(c, 0, 20, 7, 13); paint(c, hair, 2.5); circ(c, 0, 9, 4); paint(c, '#ff5fa2', 2); }
+  if (k.hat && k.hat !== 'none') kidHat(c, k.hat);
+  c.restore();
+  c.restore();
+}
 function kidNozzleLocal(aim) { return [10 + Math.cos(aim) * 30, -40 + Math.sin(aim) * 30]; }
 
 // ---------------------------------------------------------------- dirt
@@ -2163,10 +2191,15 @@ function drawBelt(c, b) {
   for (const rx of [x - 2, x + w + 2]) { circ(c, rx, y + 12, 10); paint(c, '#9aa1b3', 2.5); circ(c, rx, y + 12, 3); c.fillStyle = OUT; c.fill(); }
 }
 // soapy ground: little bubbles that stay where the sudsy spray hit the ground
+// (v1.43: a thick white foam layer with two rows of bigger bubbles, so it shows well)
 function drawSuds(c, x, w, t) {
-  c.globalAlpha = 0.7;
-  for (let k = 0; k < 4; k++) { const bx = x + 5 + k * 10 + Math.sin(t * 2 + x + k) * 2, r = 3 + ((x * 7 + k * 13) % 4); circ(c, bx, GROUND - r + 1, r); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); c.strokeStyle = 'rgba(160,210,255,.9)'; c.lineWidth = 1.2; c.stroke(); }
-  c.globalAlpha = 1;
+  c.fillStyle = 'rgba(255,255,255,.8)'; ell(c, x + w / 2, GROUND - 3, w * 0.62, 7, 0); c.fill();
+  c.lineWidth = 1.4; c.strokeStyle = 'rgba(140,200,255,.95)';
+  for (let k = 0; k < 9; k++) {
+    const row = k % 2, h = (x * 7 + k * 13) % 5, r = (row ? 4 : 6) + h, bx = x + 2 + k * 4.5 + Math.sin(t * 2 + x + k) * 2;
+    circ(c, bx, GROUND - r - row * 9 + Math.sin(t * 3 + k + x) * 1.2, r); c.fillStyle = row ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.9)'; c.fill(); c.stroke();
+    if (h > 2) { circ(c, bx - r * 0.35, GROUND - r - row * 9 - r * 0.35, r * 0.25); c.fillStyle = '#fff'; c.fill(); }
+  }
 }
 // swimming pool wall: white and blue tiles
 function drawPoolWall(c, s) {
