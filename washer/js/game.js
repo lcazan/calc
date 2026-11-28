@@ -617,7 +617,7 @@ function updSpray(dt) {
   const base = 3.2 * noz.pow * pr.pow * dt, amt = base * 3.4 * boost, r = noz.r * (truck ? 1.8 : hose ? 1.4 : 1); // things wash 3.4x base; the boss uses base
   // shower head: drops do the washing; slime balls, valves and lift blocks still get the straight stream
   P.shower = sh && (!t || t.k === 'cell' || t.k === 'en');
-  if (P.shower) { showerSpray(dt, base / dt, boost, r); P.hitting = G.dropHitT > 0; Sfx.spray(true, P.hitting, SAVE.up.pressure); return; }
+  if (P.shower) { showerSpray(dt, R, base / dt, boost, r); P.hitting = G.dropHitT > 0; Sfx.spray(true, P.hitting, SAVE.up.pressure); return; }
   let got = 0;
   const [nzx, nzy] = nozzleWorld(), wb = waveBlocks(nzx, nzy, G.aim.x, G.aim.y);
   if (wb) { G.aim.x = wb.x; G.aim.y = GROUND - 40 * wb.size; G.tgt = { k: 'en', ref: wb }; }
@@ -682,19 +682,21 @@ function wetHit(b, py, objs, rad) {
     || G.balls.some(s => Math.hypot(s.x - b.x, s.y - b.y) < s.r + rad);
 }
 // shower head (v1.43, shop gadget, toggled on the left edge): instead of the straight stream, a fan of drops is thrown
-// in an arc that lands around the aim point (thrown at the slowest speed that reaches it, so it arcs high) and falls with gravity; each drop washes a small spot.
+// in arcs that land spread out from near the kid to the jet's full reach along the aim line (each thrown at the slowest speed that reaches its spot) and falls with gravity; each drop washes a small spot.
 // Not on the fire truck. With soap, every drop that lands on the ground makes soapy ground.
 const SHOWER_RATE = 70, SHOWER_G = 900, SHOWER_SHARE = 0.14; // drops per s, their gravity, each drop's share of one second of stream washing
 function showerOn() { return SAVE.up.shower && SAVE.shw && !G.demo && !(G.truck && G.truck.on); }
-function showerSpray(dt, basePerS, boost, r) {
-  const P = G.p, [nx, ny] = nozzleWorld(), dx = Math.max(90, (G.aim.x - nx) * P.face), dy = ny - G.aim.y;
-  const v = Math.sqrt(SHOWER_G * (dy + Math.hypot(dx, dy))) * 1.08, v2 = v * v, disc = v2 * v2 - SHOWER_G * (SHOWER_G * dx * dx + 2 * dy * v2);
-  const th = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (SHOWER_G * dx)) : Math.PI / 4;
+function showerSpray(dt, R, basePerS, boost, r) {
+  const P = G.p, [nx, ny] = nozzleWorld(), tn = Math.tan(P.aimA);
   const tgt = G.tgt && G.tgt.k === 'cell' ? [G.tgt.o] : []; // drops burst only on the object aimed at, not on dirty things they fly past
   G.showerN = Math.min(4, (G.showerN || 0) + SHOWER_RATE * dt);
   for (; G.showerN >= 1 && G.drops.length < 260; G.showerN--) {
-    const a = th + (Math.random() - 0.5) * 0.32, s = v * (0.86 + Math.random() * 0.28);
-    G.drops.push({ x: nx, y: ny, vx: P.face * s * Math.cos(a), vy: -s * Math.sin(a), t: 0, tgt, base: basePerS * SHOWER_SHARE, boost, r });
+    // each drop lands somewhere between the kid and the jet's full reach R, along the aim line (never below the ground)
+    let dx = R * (0.04 + Math.random() * 0.96), dy = ny - Math.min(GROUND - 2, ny + tn * dx);
+    const k = Math.min(1, R / Math.hypot(dx, dy)); dx *= k; dy *= k;
+    const v = Math.sqrt(SHOWER_G * (dy + Math.hypot(dx, dy))) * 1.05, v2 = v * v, disc = v2 * v2 - SHOWER_G * (SHOWER_G * dx * dx + 2 * dy * v2);
+    const a = (disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (SHOWER_G * dx)) : Math.PI / 4) + (Math.random() - 0.5) * 0.08, sp = v * (0.96 + Math.random() * 0.08);
+    G.drops.push({ x: nx, y: ny, vx: P.face * sp * Math.cos(a), vy: -sp * Math.sin(a), t: 0, tgt, base: basePerS * SHOWER_SHARE, boost, r });
   }
 }
 function updDrops(dt) {
