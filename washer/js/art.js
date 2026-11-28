@@ -2212,7 +2212,9 @@ function drawBelt(c, b) {
 }
 // soapy ground: little bubbles that stay where the sudsy spray hit the ground
 // (v1.43: a thick white foam layer with two rows of bigger bubbles, so it shows well)
-function drawSuds(c, x, w, t) {
+// f = sudsiness left (0..1, v1.52): the foam fades as monsters use it up
+function drawSuds(c, x, w, t, f = 1) {
+  c.globalAlpha = 0.3 + 0.7 * f;
   c.fillStyle = 'rgba(255,255,255,.8)'; ell(c, x + w / 2, GROUND - 3, w * 0.62, 7, 0); c.fill();
   c.lineWidth = 1.4; c.strokeStyle = 'rgba(140,200,255,.95)';
   for (let k = 0; k < 9; k++) {
@@ -2220,6 +2222,7 @@ function drawSuds(c, x, w, t) {
     circ(c, bx, GROUND - r - row * 9 + Math.sin(t * 3 + k + x) * 1.2, r); c.fillStyle = row ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.9)'; c.fill(); c.stroke();
     if (h > 2) { circ(c, bx - r * 0.35, GROUND - r - row * 9 - r * 0.35, r * 0.25); c.fillStyle = '#fff'; c.fill(); }
   }
+  c.globalAlpha = 1;
 }
 // swimming pool wall: white and blue tiles
 function drawPoolWall(c, s) {

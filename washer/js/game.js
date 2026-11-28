@@ -101,7 +101,15 @@ function dirtyAt(o, wx, wy, r) {
 }
 const CHEST_COINS = 20; // a washed treasure chest opens and spills this many coins (v1.41)
 const SOAP_CELL = 40, SOAP_SLOW = 0.33; // monsters walking on soapy ground move at 33% speed (v1.40)
+// sudsiness (v1.52): a shower drop fills its 40-wide strip to SUDS_PTS; each ground monster in it loses SUDS_DPS points/s
+// and takes the same out of the strip, which is gone at 0
+const SUDS_PTS = 100, SUDS_DPS = 20;
 function soapGround(x) { return !!G.soapG[Math.floor(x / SOAP_CELL)]; }
+function sudsBurn(e, dt) {
+  const k = Math.floor(e.x / SOAP_CELL), s = G.soapG[k]; if (!s) return;
+  const d = Math.min(s, SUDS_DPS * dt); e.hp -= d; e.flash = 0.1;
+  if (s - d <= 0) { delete G.soapG[k]; bubbles(k * SOAP_CELL + SOAP_CELL / 2, GROUND - 6, 3); } else G.soapG[k] = s - d;
+}
 function soapSlide(x, y) { bubbles(x, y, 4); part(x, y, 0, -30, 0.5, 10, 'rgba(255,255,255,.7)', 'm', 0); Sfx.pop();
 }
 function finishObj(o) {
@@ -243,6 +251,17 @@ function updLifts(dt) {
     }
     if (p.style !== 'lift') continue;
     let on = P.on === p && P.ground && G.respawnT <= 0;
+    if (!p.exit) { // striped lifts (v1.52) work like lift blocks: 0.5 s after the kid stands on one it rides to the other end
+      // (once per step-on); with him off it and within 200, it comes down when he stands on the ground, up when he stands at its top
+      const want = p.up ? p.y1 : p.y0, still = P.ground && G.respawnT <= 0 && p.y === want, near = P.x > p.x - 200 && P.x < p.x + p.w + 200;
+      const go = on ? still && !p.rode : still && near && (p.up ? P.y >= GROUND - 4 : P.y <= p.y1 + 12);
+      if (!on) p.rode = false;
+      if (go) { if ((p.callT = (p.callT || 0) + dt) > 0.5) { p.callT = 0; if (on) p.rode = true; p.up = !p.up; } } else p.callT = 0;
+      const tgt = p.up ? p.y1 : p.y0;
+      if (p.y !== tgt) { p.y = approach(p.y, tgt, 100 * dt); if (p.y === tgt) Sfx.ding(); }
+      if (on) { P.y = p.y; P.gy = p.y; }
+      continue;
+    }
     if (on && p.exit && G.enemies.some(e => e.kind === 'king')) { on = false; if (!(G.kingNag > G.t)) { G.kingNag = G.t + 4; kidSay('Wash the Slime King first!', true); } }
     if (on) {
       if (p.y > p.y1) { p.y = Math.max(p.y1, p.y - (p.exit ? 160 : 100) * dt); if (p.y === p.y1) { Sfx.ding(); if (p.exit && !G.exitT) G.exitT = 0.01; } }
@@ -723,7 +742,7 @@ function dropHit(d) {
   for (const s of G.balls) if (Math.hypot(s.x - x, s.y - y) < s.r + 8) { s.hp -= d.base * 3.4 * d.boost; got = 1; }
   if (got) G.dropHitT = 0.2;
   if (Math.random() < 0.5) part(x, y, (Math.random() - 0.5) * 120, -60 - Math.random() * 120, 0.3, 1.5 + Math.random() * 2, sprayRainbow() ? rainbow(G.t + Math.random()) : '#d6f1ff', 'c');
-  if (y >= GROUND - 6 && !holeAt(x, -20) && !lakeCol(x, -20)) { G.soapG[Math.floor(x / SOAP_CELL)] = 1; if (Math.random() < 0.25) bubbles(x, y - 6, 1); }
+  if (y >= GROUND - 6 && !holeAt(x, -20) && !lakeCol(x, -20)) { G.soapG[Math.floor(x / SOAP_CELL)] = SUDS_PTS; if (Math.random() < 0.25) bubbles(x, y - 6, 1); }
 }
 function burstBalloon(x, y, objs) {
   Sfx.splat(); splash(x, y, sprayRainbow() ? rainbow(G.t) : '#9fdcff', 26); part(x, y, 0, -20, 0.5, BALLOON_R * 0.7, 'rgba(255,255,255,.6)', 'm', 0);
@@ -843,6 +862,7 @@ function updEnemies(dt) {
     e.flash = Math.max(0, e.flash - dt);
     if (e.hp <= 0) continue;
     const md = e.kind !== 'bird' && !e.fall && soapGround(e.x) ? dt * SOAP_SLOW : dt; // walking step
+    if (md < dt && (e.kind !== 'bouncer' || e.y >= e.fl - 4)) { sudsBurn(e, dt); if (e.hp <= 0) continue; }
     if (e.kind === 'wave') {
       e.size = 0.35 + 0.65 * Math.max(0, e.hp) / e.hp0; e.r = 46 * e.size; e.t += dt;
       e.x += e.dir * e.spd * md;
@@ -1356,7 +1376,7 @@ function render() {
   const vis = (x, w) => x + w > cx - 50 && x < cx + W + 50;
   for (const h of G.holes) if (vis(h.x, h.w)) drawSewerHole(c, h, G.t);
   for (const b of G.belts) if (vis(b.x - 30, b.w + 60)) drawBelt(c, b);
-  for (const k in G.soapG) { const sx = k * SOAP_CELL; if (vis(sx, SOAP_CELL)) drawSuds(c, sx, SOAP_CELL, G.t); }
+  for (const k in G.soapG) { const sx = k * SOAP_CELL; if (vis(sx, SOAP_CELL)) drawSuds(c, sx, SOAP_CELL, G.t, G.soapG[k] / SUDS_PTS); }
   for (const j of G.jets) if (vis(j.x - 40, 80)) drawCrack(c, j, G.t);
   if (!G.under) drawScenery(c, cx, W);
   for (const [x, k] of (G.L.signs || [])) if (vis(x, 130)) drawSign(c, x, k, G.t);
