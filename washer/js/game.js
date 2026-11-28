@@ -1390,7 +1390,7 @@ function render() {
   // health bars (v1.38): only once a monster has been hit
   for (const e of G.enemies) if (e.hp > 0 && e.hp < e.hp0 && !e.fall) drawHpBar(c, e.x, e.kind === 'king' ? e.y - 168 : e.kind === 'wave' ? GROUND - 100 * e.size - 16 : e.kind === 'worm' ? e.y - 74 : e.kind === 'bird' ? e.y - 42 : e.y - e.r * 1.6 - 24, e.hp / e.hp0, e.kind === 'king' ? 120 : 64, e.hp0);
   if (G.boss) drawBoss(c);
-  for (const b of G.balls) if (b.glob) drawSlimeGlob(c, b, G.t); else if (b.shot) drawSlimeShot(c, b, G.t); else drawBall(c, b, G.t, (G.theme === 'swamp' || G.theme === 'sewer'));
+  for (const b of G.balls) if (b.glob || b.shot) drawSlimeGlob(c, b, G.t); else drawBall(c, b, G.t, (G.theme === 'swamp' || G.theme === 'sewer'));
   if (G.p.ground && !G.p.inHole) { ell(c, G.p.x, G.p.y + 2, 24, 5); c.fillStyle = 'rgba(0,0,0,.16)'; c.fill(); }
   if (G.p.y > GROUND + 1 && G.p.inHole) { const h = G.p.inHole; c.save(); c.beginPath(); c.rect(cx - 100, -400, W + 200, GROUND + 400); c.rect(h.x, GROUND, h.w, 300); c.clip(); drawPlayer(c); c.restore(); }
   else drawPlayer(c);
