@@ -1036,8 +1036,9 @@ function updTowers(dt) {
     tw.t -= dt; if (tw.t < 0.5) tw.charge = (0.5 - Math.max(0, tw.t)) / 0.5;
     if (tw.t > 0) continue;
     tw.t = (G.L.towerEvery || 2.6) * (0.85 + Math.random() * 0.3);
-    const d = P.x < cx ? -1 : 1;
-    G.balls.push({ x: d < 0 ? s.x - 16 : s.x + s.w + 16, y: GROUND - 55, vx: d * 240, vy: 0, r: 13, hp: 0.3, hp0: 0.3, slime: true, shot: true, temp: true, src: s });
+    // v1.54: lobs a wobbly see-through slime glob in an arc, taking turns left, right, left…
+    const d = tw.side = -(tw.side || 1);
+    G.balls.push({ x: d < 0 ? s.x - 16 : s.x + s.w + 16, y: GROUND - 55, vx: d * (180 + Math.random() * 120), vy: -320 - Math.random() * 140, r: 18, hp: 0.3, hp0: 0.3, slime: true, glob: true, temp: true, seed: Math.random() * 9 });
     Sfx.whoosh(); splash(d < 0 ? s.x - 12 : s.x + s.w + 12, GROUND - 55, '#7fb52e', 5);
   }
 }
@@ -1085,7 +1086,7 @@ function updBalls(dt) {
       if (b.x > P.x - 18 - b.r && b.x < P.x + 18 + b.r && b.y > P.y - 88 - b.r && b.y < P.y + b.r) { b.dead = true; hurtPlayer(b.x); }
       continue;
     }
-    if (!arena) {
+    if (!arena && !b.glob) { // hydrant globs only splat, they never re-dirty things
       let hit = false;
       for (const o of G.objs) if (o.type !== 'spinner' && o.grid && b.x > o.x && b.x < o.x + o.w && b.y > o.top && b.y < o.y) { const d = dirtyAt(o, b.x, b.y, 26); if (d < 0) { hit = 'soap'; break; } if (d > 0) { hit = true; break; } }
       if (hit === 'soap') { b.dead = true; soapSlide(b.x, b.y); continue; }
@@ -1389,7 +1390,7 @@ function render() {
   // health bars (v1.38): only once a monster has been hit
   for (const e of G.enemies) if (e.hp > 0 && e.hp < e.hp0 && !e.fall) drawHpBar(c, e.x, e.kind === 'king' ? e.y - 168 : e.kind === 'wave' ? GROUND - 100 * e.size - 16 : e.kind === 'worm' ? e.y - 74 : e.kind === 'bird' ? e.y - 42 : e.y - e.r * 1.6 - 24, e.hp / e.hp0, e.kind === 'king' ? 120 : 64, e.hp0);
   if (G.boss) drawBoss(c);
-  for (const b of G.balls) if (b.shot) drawSlimeShot(c, b, G.t); else drawBall(c, b, G.t, (G.theme === 'swamp' || G.theme === 'sewer'));
+  for (const b of G.balls) if (b.glob) drawSlimeGlob(c, b, G.t); else if (b.shot) drawSlimeShot(c, b, G.t); else drawBall(c, b, G.t, (G.theme === 'swamp' || G.theme === 'sewer'));
   if (G.p.ground && !G.p.inHole) { ell(c, G.p.x, G.p.y + 2, 24, 5); c.fillStyle = 'rgba(0,0,0,.16)'; c.fill(); }
   if (G.p.y > GROUND + 1 && G.p.inHole) { const h = G.p.inHole; c.save(); c.beginPath(); c.rect(cx - 100, -400, W + 200, GROUND + 400); c.rect(h.x, GROUND, h.w, 300); c.clip(); drawPlayer(c); c.restore(); }
   else drawPlayer(c);

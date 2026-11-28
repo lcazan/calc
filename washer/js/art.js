@@ -2034,6 +2034,21 @@ function drawTower(c, s, t) {
   ell(c, cx + 24, fy - 6 + Math.sin(t * 2) * 2, 3, 5); c.fillStyle = '#bfe9ff'; c.fill();
   for (let q = 0; q < 3; q++) { const dx = cx - 16 + q * 16, dl = 6 + Math.sin(t * 3 + q * 2) * 4; ell(c, dx, s.y + 12 + dl / 2, 4, dl / 2 + 3); c.fillStyle = '#9fe03a'; c.fill(); }
 }
+// sick-hydrant slime glob (v1.54): an irregular, see-through blob that wobbles and stretches along its flight
+function drawSlimeGlob(c, b, t) {
+  const r = b.r * (0.6 + 0.4 * Math.max(0, b.hp / b.hp0)), sp = Math.hypot(b.vx, b.vy) || 1, n = 9;
+  c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx)); c.scale(1 + Math.min(0.35, sp / 1600), 1 - Math.min(0.2, sp / 2600));
+  c.beginPath();
+  for (let k = 0; k <= n; k++) {
+    const a = k / n * Math.PI * 2, rr = r * (0.78 + 0.22 * Math.sin(a * 3 + b.seed) + 0.1 * Math.sin(t * 9 + a * 2 + b.seed));
+    const x = Math.cos(a) * rr, y = Math.sin(a) * rr; k ? c.lineTo(x, y) : c.moveTo(x, y);
+  }
+  c.closePath(); c.fillStyle = 'rgba(150,215,45,.6)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = 'rgba(60,100,20,.75)'; c.stroke();
+  ell(c, r * 0.15, r * 0.15, r * 0.45, r * 0.35); c.fillStyle = 'rgba(110,170,30,.45)'; c.fill(); // darker core
+  ell(c, -r * 0.25, -r * 0.35, r * 0.28, r * 0.16); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
+  circ(c, -r * 1.1, r * 0.3, r * 0.22); c.fillStyle = 'rgba(140,200,50,.4)'; c.fill(); // a trailing drip
+  c.restore();
+}
 function drawSlimeShot(c, b, t) {
   const d = Math.sign(b.vx) || 1, r = b.r * (0.6 + 0.4 * Math.max(0, b.hp / b.hp0));
   c.save(); c.translate(b.x, b.y); c.scale(d, 1);
