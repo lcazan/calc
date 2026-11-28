@@ -2183,3 +2183,49 @@ function drawLakesFront(c, lakes, tunnels, t, theme) {
       c.save(); c.translate(dx, dy); c.scale(f, 1); ell(c, 0, 0, 16, 10); paint(c, '#fff', 2.5); circ(c, 12, -12, 7); paint(c, '#fff', 2.5); poly(c, [18, -12, 26, -10, 18, -8]); paint(c, '#ff9f1c', 1.5); circ(c, 14, -14, 1.6); c.fillStyle = OUT; c.fill(); c.restore(); }
   }
 }
+// monster health bar (v1.38): bar plus "n/100", centered on x, top at y; f = health left 0..1
+function drawHpBar(c, x, y, f, w) {
+  f = Math.max(0, Math.min(1, f));
+  const h = 10, n = Math.max(1, Math.ceil(f * 100));
+  rrect(c, x - w / 2 - 2, y - 2, w + 4, h + 4, 6); c.fillStyle = 'rgba(25,30,45,.8)'; c.fill();
+  if (f > 0) { rrect(c, x - w / 2, y, w * f, h, 5); c.fillStyle = f > 0.5 ? '#5bd34a' : f > 0.25 ? '#ffc93c' : '#ff5a4a'; c.fill(); }
+  c.font = `800 13px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 3.5; c.strokeStyle = 'rgba(25,30,45,.9)'; c.strokeText(n + '/100', x, y - 10); c.fillStyle = '#fff'; c.fillText(n + '/100', x, y - 10);
+}
+// Slime King (sewer exit boss, v1.38): a big wobbly slime dome with a crown; swells and glows while winding up an attack
+function drawSlimeKing(c, e, t) {
+  const sw = e.wind > 0 ? Math.sin((0.6 - e.wind) / 0.6 * Math.PI) : 0;
+  const r = e.r * (1 + sw * 0.12), H = 132 * (1 + sw * 0.1 - Math.sin(t * 3) * 0.03), wob = Math.sin(t * 4) * 4;
+  const body = e.flash > 0 ? '#a8e27a' : '#5fae2a', dark = '#3f7d1a';
+  c.save(); c.translate(e.x, e.y + 2);
+  ell(c, 0, 0, r * 1.25, 9); c.fillStyle = 'rgba(30,70,10,.35)'; c.fill();
+  // body
+  c.beginPath(); c.moveTo(-r * 1.2, 0);
+  c.bezierCurveTo(-r * 1.3 + wob, -H * 0.9, -r * 0.5, -H * 1.05, 0, -H);
+  c.bezierCurveTo(r * 0.5, -H * 1.05, r * 1.3 - wob, -H * 0.9, r * 1.2, 0);
+  for (let i = 0; i < 6; i++) c.quadraticCurveTo(r * 1.2 - (i + 0.5) * r * 0.4, 8 + (i % 2) * 5, r * 1.2 - (i + 1) * r * 0.4, 0);
+  c.closePath(); paint(c, body, 3.5);
+  if (sw > 0) { c.globalAlpha = sw * 0.45; c.fillStyle = '#d7ff6a'; c.fill(); c.globalAlpha = 1; }
+  // shine and bubbles
+  ell(c, -r * 0.5, -H * 0.72, r * 0.18, H * 0.1, -0.5); c.fillStyle = 'rgba(255,255,255,.45)'; c.fill();
+  for (let i = 0; i < 4; i++) { circ(c, Math.sin(i * 2.1 + t * 0.7) * r * 0.7, -H * (0.2 + ((i * 0.23 + t * 0.15) % 0.6)), 4 + i % 2 * 3); c.fillStyle = 'rgba(190,240,140,.55)'; c.fill(); }
+  // drips
+  for (let i = 0; i < 3; i++) { const dx = (i - 1) * r * 0.75, d = 8 + ((t * 0.8 + i * 0.37) % 1) * 14; ell(c, dx, d * 0.5, 6, d * 0.5 + 3); paint(c, dark, 2); }
+  // eyes look at the kid
+  const lx = e.face * 6;
+  for (const s of [-1, 1]) {
+    const ex = s * r * 0.36 + lx * 0.4, ey = -H * 0.55;
+    ell(c, ex, ey, 15, 18); paint(c, '#fff', 3);
+    circ(c, ex + lx, ey + 3, 7.5); c.fillStyle = OUT; c.fill();
+    line(c, ex - s * 16, ey - 24 - (e.wind > 0 ? 4 : 0), ex + s * 12, ey - 17, OUT, 5); // angry brows
+  }
+  // mouth: wide open while winding up
+  const mo = 6 + sw * 18;
+  ell(c, lx * 0.5, -H * 0.28, r * 0.42, mo); paint(c, '#2b4a12', 3);
+  if (mo > 10) { ell(c, lx * 0.5, -H * 0.28 + mo * 0.45, r * 0.22, mo * 0.4); c.fillStyle = '#c94a5a'; c.fill(); }
+  // crown
+  c.translate(0, -H + 6); c.rotate(Math.sin(t * 2) * 0.06);
+  poly(c, [-34, 0, -38, -34, -19, -16, 0, -40, 19, -16, 38, -34, 34, 0]); paint(c, '#ffd23c', 3);
+  for (const [gx, gy, col] of [[-19, -8, '#ff5a7a'], [0, -10, '#5ab8ff'], [19, -8, '#ff5a7a']]) { circ(c, gx, gy, 4.5); paint(c, col, 2); }
+  c.restore();
+}

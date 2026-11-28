@@ -2,15 +2,21 @@
 // Super Splash: menus, saving, input and the main loop
 const SAVE_KEY = 'supersplash-v1';
 const SAVE_DEF = { gender: 'boy', skin: 0, hair: 0, sound: true, music: true, voice: true, diff: 'medium', coins: 0, unlocked: 1, done: [],
-  up: { pressure: 0, tank: 0, soap: false, hose: false, longhose: false, boots: false, balloon: false, rainbow: false, storm: false }, storms: 0, nozzles: ['fan'], noz: 'fan', hats: ['none'], hat: 'none', colors: ['yellow'], color: 'yellow', seenIntro: false };
+  up: { pressure: 0, tank: 0, soap: false, hose: false, longhose: false, boots: false, balloon: false, rainbow: false, storm: false }, storms: 0, nozzles: ['fan'], noz: 'fan', hats: ['none'], hat: 'none', colors: ['yellow'], color: 'yellow', seenIntro: false, ver: 2 };
 function loadSave() {
   const d = JSON.parse(JSON.stringify(SAVE_DEF));
   // the save is kept twice (v1.25); if the main copy is missing or broken the backup is used, so progress is never lost to a bad read
   const read = k => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
   const main = read(SAVE_KEY), back = read(SAVE_KEY + '-backup');
   const s = main || back;
-  if (s) { Object.assign(d, s); d.up = Object.assign({ pressure: 0, tank: 0 }, s.up || {}); }
-  if (d.ver !== 2) { d.ver = 2; d.unlocked = 1; d.done = []; } // 30-level layout: old progress no longer matches
+  if (s) { Object.assign(d, s); d.up = Object.assign({}, SAVE_DEF.up, s.up || {}); }
+  // updates never reset anything (v1.38): coins, items and map progress always carry over. Before v1.38 a save
+  // without ver (written after Start over) lost its map progress on the next load; ver is now in SAVE_DEF.
+  // Never bump ver to wipe saves: adapt old data here instead.
+  d.ver = 2;
+  d.unlocked = Math.max(1, Math.min(LEVEL_COUNT, d.unlocked | 0 || 1));
+  if (!Array.isArray(d.done)) d.done = [];
+  if (!isFinite(d.coins)) d.coins = 0;
   return d;
 }
 let SAVE = loadSave();
@@ -317,6 +323,7 @@ const UI = (() => {
     resize(); addEventListener('resize', () => { resize(); if (scene === 'map') map(); });
     bindHold('bL', 'left'); bindHold('bR', 'right'); bindHold('bJump', 'jump'); bindHold('bSpray', 'spray'); bindHold('bBalloon', 'balloon');
     keys();
+    addEventListener('pagehide', persist);
     document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); persist(); Sfx.spray(false, false, 0); } });
     document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.scroll')) e.preventDefault(); }, { passive: false });
     document.addEventListener('gesturestart', e => e.preventDefault());

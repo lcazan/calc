@@ -158,6 +158,7 @@ function startLevel(L, idx, demo) {
   G.truck = L.truck ? { x: L.truck[0], x0: L.truck[0], x1: L.truck[1], w: 240, on: false, vx: 0, cd: 0, nagT: 0 } : null;
   G.hose = null; G.soapG = {}; G.storm = null;
   for (const [x, range] of (L.worms || [])) { const [a, b] = clipRange(x, range); G.enemies.push({ kind: 'worm', x, y: GROUND, minX: a, maxX: b, dir: Math.random() < 0.5 ? 1 : -1, hp: 0.8, hp0: 0.8, r: 22, t: Math.random() * 3, flash: 0, spitT: 2 + Math.random() * 2, rear: 0 }); }
+  if (L.king) G.enemies.push({ kind: 'king', x: L.king, y: GROUND, hp: 5, hp0: 5, r: 62, t: 0, flash: 0, atkT: 1.5, wind: 0, next: null, shots: 0, awake: false, face: -1 });
   for (const [x, range, y] of (L.birds || [])) G.enemies.push({ kind: 'bird', req: true, x, y, y0: y, minX: x - range, maxX: x + range, dir: 1, hp: 0.6, hp0: 0.6, flash: 0, dropT: 2, r: 24, t: 0 });
   G.birdsReq = G.enemies.filter(e => e.req).length;
   G.total = G.objs.filter(o => o.count && o.grid).length + G.birdsReq + G.pipes.length;
@@ -230,7 +231,8 @@ function updLifts(dt) {
       continue;
     }
     if (p.style !== 'lift') continue;
-    const on = P.on === p && P.ground && G.respawnT <= 0;
+    let on = P.on === p && P.ground && G.respawnT <= 0;
+    if (on && p.exit && G.enemies.some(e => e.kind === 'king')) { on = false; if (!(G.kingNag > G.t)) { G.kingNag = G.t + 4; kidSay('Wash the Slime King first!', true); } }
     if (on) {
       if (p.y > p.y1) { p.y = Math.max(p.y1, p.y - (p.exit ? 160 : 100) * dt); if (p.y === p.y1) { Sfx.ding(); if (p.exit && !G.exitT) G.exitT = 0.01; } }
       p.wait = 1.5;
@@ -254,6 +256,11 @@ function updToggles(dt) {
   const P = G.p;
   for (const s of G.solids) {
     if (!s.tog) continue;
+    // calling it up (v1.38): standing on the block pile right next to a lowered lift block brings it up after 0.5 s
+    const top = P.onS && !P.onS.tog && P.ground && G.respawnT <= 0 ? P.onS : null;
+    if (!s.tog.up && top && top.y <= GROUND - s.tog.hi + 4 && (Math.abs(top.x + top.w - s.x) < 6 || Math.abs(s.x + s.w - top.x) < 6) && Math.abs(P.x - (top.x < s.x ? s.x : s.x + s.w)) < 90) {
+      if ((s.tog.callT = (s.tog.callT || 0) + dt) > 0.5) { s.tog.callT = 0; flipToggle(s); hintOnce('liftCall', 'The lift block came up to get you!'); }
+    } else s.tog.callT = 0;
     const want = s.tog.up ? s.tog.hi : s.tog.lo;
     if (s.h === want) continue;
     s.h = approach(s.h, want, 170 * dt); s.y = GROUND - s.h;
@@ -332,6 +339,7 @@ function updJets(dt) {
       if (j.t <= 0) { j.st = 0; }
     }
   }
+  if (G.jets.some(j => j.tmp && !j.st)) G.jets = G.jets.filter(j => !j.tmp || j.st);
 }
 function holeFall() {
   const P = G.p, h = P.inHole; P.inHole = null;
@@ -737,6 +745,24 @@ function hurtPlayer(srcX) {
   Sfx.hurt(); splash(P.x, P.y - 50, DIRT[G.L.dirt].col, 12); shake(6);
   if (P.hearts <= 0) { G.respawnT = 1.4; P.lock = true; Sfx.say("Oops! Let's try again!"); }
 }
+// Slime King attacks: lob = 3 arcing balls, shot = low flat shots (jump them), rain = drops from the ceiling with one gap, geyser = slime jets under and beside the kid
+const KING_PACE = { easy: 1.4, medium: 1, hard: 0.85, ultra: 0.7 };
+function kingAttack(e, k) {
+  const P = G.p, ball = o => G.balls.push(Object.assign({ vx: 0, vy: 0, r: 12, hp: 0.3, hp0: 0.3, slime: true, temp: true }, o));
+  Sfx.throw();
+  if (k === 'lob') {
+    const T = 1.1, x0 = e.x + e.face * 30, y0 = e.y - 115, vy = (GROUND - 30 - y0 - 0.5 * 900 * T * T) / T;
+    for (const f of [0.7, 1, 1.3]) ball({ x: x0, y: y0, vx: (P.x - x0) / T * f, vy });
+  } else if (k === 'shot') {
+    ball({ x: e.x + e.face * (e.r + 10), y: GROUND - 28, vx: e.face * 270, r: 13, shot: true });
+    if (--e.shots > 0) { e.next = 'shot'; e.wind = 0.55; }
+  } else if (k === 'rain') {
+    const gap = Math.floor(Math.random() * 7);
+    for (let i = 0; i < 7; i++) if (i !== gap) ball({ x: P.x + (i - 3) * 95 + (Math.random() - 0.5) * 20, y: GROUND - 540 - Math.random() * 80, rain: true });
+  } else {
+    for (const d of [0, -170, 170]) { const x = P.x + d; if (Math.abs(x - e.x) > e.r) G.jets.push({ x, st: 1, t: 0.9, tmp: true }); }
+  }
+}
 function updEnemies(dt) {
   const P = G.p, swamp = (G.theme === 'swamp' || G.theme === 'sewer');
   for (const e of G.enemies) {
@@ -796,6 +822,20 @@ function updEnemies(dt) {
         if (P.vy > 150 && P.y < e.y - 20) { e.hp = 0; P.vy = -560; Sfx.jump(); }
         else hurtPlayer(e.x);
       }
+    } else if (e.kind === 'king') {
+      // Slime King (sewer exit, v1.38): stays put, winds up (0.6 s swell) and then fires one of four slime attacks
+      e.t += dt; e.wind = Math.max(0, e.wind - dt);
+      const dx = P.x - e.x; e.face = Math.sign(dx) || -1;
+      if (!e.awake && Math.abs(dx) < 620) { e.awake = true; Sfx.whoosh(); shake(4); floatText(e.x, e.y - 175, 'The Slime King!', '#b6ff6a', 34); hintOnce('king', 'The Slime King blocks the way out! Spray him, and dodge his slime!'); }
+      if (e.awake && G.respawnT <= 0 && !G.demo) {
+        if (e.next) { if (e.wind <= 0) { const k = e.next; e.next = null; kingAttack(e, k); } }
+        else if ((e.atkT -= dt) <= 0) {
+          const k = ['lob', 'shot', 'rain', 'geyser'].filter(a => a !== e.last)[Math.floor(Math.random() * 3)];
+          e.last = k; e.next = k; e.wind = 0.6; e.shots = e.hp < e.hp0 / 2 ? 3 : 2;
+          e.atkT = (2.2 + Math.random() * 0.8) * (KING_PACE[SAVE.diff] || 1) * (e.hp < e.hp0 / 2 ? 0.75 : 1);
+        }
+      }
+      if (Math.abs(dx) < e.r + 16 && P.y > e.y - 130 && P.y - 86 < e.y) hurtPlayer(e.x);
     } else {
       e.t += dt; e.x += e.dir * 70 * dt; e.y = e.y0 + Math.sin(e.t * 2) * 22;
       if (e.x < e.minX) e.dir = 1; if (e.x > e.maxX) e.dir = -1;
@@ -809,8 +849,9 @@ function updEnemies(dt) {
     if (e.hp <= 0 && e.gone) continue;
     if (e.hp <= 0) {
       if (e.kind === 'blob') { const col = swamp ? '#6f9a2a' : '#7b5431'; for (let k = 0; k < 14; k++) part(e.x, e.y - 20, (Math.random() - 0.5) * 520, -150 - Math.random() * 380, 0.9, 6 + Math.random() * 7, col, 'c'); if (!G.arena || !G.arena.started) for (const dx of [-55, 0, 50]) if (!holeAt(e.x + dx, 0)) G.puddles.push({ x: e.x + dx, w: 26 + Math.random() * 20, life: 2.5, slime: swamp }); shake(3); }
-      Sfx.pop(); splash(e.x, e.y - 20, e.kind === 'bird' ? '#4a3a5a' : e.kind === 'wave' || e.kind === 'worm' ? '#7fb52e' : (swamp ? '#6f9a2a' : '#7b5431'), e.kind === 'wave' ? 30 : 16); bubbles(e.x, e.y - 20, 6);
-      if (!e.noCoin) { spawnCoins(e.x, e.y - 30, e.kind === 'wave' ? 4 : 2); floatText(e.x, e.y - 60, e.kind === 'wave' ? 'Wave washed!' : 'Splash!', '#bfe9ff', 24); }
+      if (e.kind === 'king') { shake(8); for (let k = 0; k < 30; k++) part(e.x, e.y - 60, (Math.random() - 0.5) * 700, -200 - Math.random() * 500, 1.1, 7 + Math.random() * 8, '#7fb52e', 'c'); kidSay('The Slime King is washed! The lift works now!', true); }
+      Sfx.pop(); splash(e.x, e.y - 20, e.kind === 'bird' ? '#4a3a5a' : e.kind === 'wave' || e.kind === 'worm' || e.kind === 'king' ? '#7fb52e' : (swamp ? '#6f9a2a' : '#7b5431'), e.kind === 'wave' ? 30 : 16); bubbles(e.x, e.y - 20, 6);
+      if (!e.noCoin) { spawnCoins(e.x, e.y - 30, e.kind === 'king' ? 15 : e.kind === 'wave' ? 4 : 2); floatText(e.x, e.y - 60, e.kind === 'king' ? 'Slime King washed!' : e.kind === 'wave' ? 'Wave washed!' : 'Splash!', '#bfe9ff', e.kind === 'king' ? 34 : 24); }
     }
   }
   G.enemies = G.enemies.filter(e => e.hp > 0);
@@ -1186,7 +1227,10 @@ function render() {
   for (const p of G.plats) if (p.exit && vis(p.x, p.w)) drawExitLight(c, p, G.t);
   for (const o of G.objs) if (o.type === 'spinner' && vis(o.x, o.w)) drawSpinnerHead(c, o.x + o.w / 2, o.top + PAD + 30, o.ang || 0, o.done, G.t);
   for (const e of G.enemies) if (e.kind === 'blob' && !e.fall) { ell(c, e.x, e.y + 2, e.r * 1.1, 5); c.fillStyle = 'rgba(0,0,0,.15)'; c.fill(); }
-  for (const e of G.enemies) { if (e.kind === 'blob') drawBlob(c, e, G.t, (G.theme === 'swamp' || G.theme === 'sewer')); else if (e.kind === 'wave') drawWave(c, e, G.t); else if (e.kind === 'worm') drawWorm(c, e, G.t); else drawBird(c, e, G.t); }
+  for (const b of G.balls) if (b.rain && b.y < GROUND - 10) { ell(c, b.x, GROUND + 2, 16, 5); c.fillStyle = 'rgba(40,90,10,.35)'; c.fill(); }
+  for (const e of G.enemies) { if (e.kind === 'blob') drawBlob(c, e, G.t, (G.theme === 'swamp' || G.theme === 'sewer')); else if (e.kind === 'wave') drawWave(c, e, G.t); else if (e.kind === 'worm') drawWorm(c, e, G.t); else if (e.kind === 'king') drawSlimeKing(c, e, G.t); else drawBird(c, e, G.t); }
+  // health bars (v1.38): only once a monster has been hit
+  for (const e of G.enemies) if (e.hp > 0 && e.hp < e.hp0 && !e.fall) drawHpBar(c, e.x, e.kind === 'king' ? e.y - 168 : e.kind === 'wave' ? GROUND - 100 * e.size - 16 : e.kind === 'worm' ? e.y - 74 : e.kind === 'bird' ? e.y - 42 : e.y - e.r * 1.6 - 24, e.hp / e.hp0, e.kind === 'king' ? 120 : 64);
   if (G.boss) drawBoss(c);
   for (const b of G.balls) if (b.shot) drawSlimeShot(c, b, G.t); else drawBall(c, b, G.t, (G.theme === 'swamp' || G.theme === 'sewer'));
   if (G.p.ground && !G.p.inHole) { ell(c, G.p.x, G.p.y + 2, 24, 5); c.fillStyle = 'rgba(0,0,0,.16)'; c.fill(); }
@@ -1277,6 +1321,7 @@ function drawBoss(c) {
   c.save(); c.translate(b.x, b.y + PAD); c.scale(spx, sq); c.translate(-o.w / 2, -o.h);
   drawBossFace(c, PAD, PAD, { clean: b.cleanedAll ? 1 : 1 - o.rem, mood, look: b.face, t: G.t, blink: b.blink > 0, hatHop: b.cleanedAll ? Math.sin(G.t * 6) * 0.1 : 0 });
   c.restore();
+  if (b.clean > 0 && b.clean < b.target && b.st !== 'flee' && b.st !== 'defeat') drawHpBar(c, b.x, b.y + PAD - o.h - 20, 1 - b.clean / b.target, 140);
 }
 function drawParts(c) {
   for (const p of G.parts) {

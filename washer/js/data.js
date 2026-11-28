@@ -349,6 +349,8 @@ function buildSewer(i, seed) {
   // slime-jet cracks (v1.25): 2 per walkway stretch, none near the start/hydrant or on the exit lift
   L.cracks = [];
   for (const [a, b] of flat) for (let k = 0; k < 2; k++) { const cx = Math.round(a + 40 + r() * (b - a - 80)); if (cx > 360 && !L.cracks.some(q => Math.abs(q - cx) < 90)) L.cracks.push(cx); }
+  // Slime King arena (v1.38): a hydrant, then the king guarding the exit lift; the lift works once he is washed
+  L.hydrants.push(x + 40); L.king = x + 400; x += 560;
   L.lift = [x, 130]; L.len = x + 150;
   return L;
 }
