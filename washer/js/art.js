@@ -2380,7 +2380,7 @@ function drawLakesFront(c, lakes, tunnels, t, theme) {
   }
 }
 // monster health bar (v1.38): bar plus "n/100", centered on x, top at y; f = health left 0..1
-// health in points (v1.50): hp 1 = 100 points, so a brown blob shows n/100 and the boss n/5000
+// health bar with points (v1.51): n/max, max = the monster's full points (hp0)
 function drawHpBar(c, x, y, f, w, max = 100) {
   f = Math.max(0, Math.min(1, f));
   const h = 10, n = Math.max(1, Math.ceil(f * max));

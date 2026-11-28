@@ -196,7 +196,7 @@ function buildLevel(i, seed) {
     L.holes.push([px, pitW]);
     x = px + pitW + 90;
   };
-  const hydrant = () => { L.hydrants.push(x - 40); x += 60; };
+  const plainH = new Set(), hydrant = () => { L.hydrants.push(x - 40); plainH.add(x - 40); x += 60; };
   const hole = () => { x += 50; const w = 80 + Math.floor(r() * 25); L.holes.push([x, w]); x += w + 70; };
   // sewer entrance (v1.23): a wide hole with a SEWER ENTRANCE sign; falling in leads to an underground level
   const sewerIn = () => { x += 200; L.signs.push([x - 165, 'sewer']); L.holes.push([x, 130, 1]); x += 130 + 90; };
@@ -284,7 +284,7 @@ function buildLevel(i, seed) {
     else if (p === 'H') {
       if (i !== 0) hydrant();
       else if (!L.signs.some(s => s[1] === 'tank')) { L.hydrants.push(x + 20); L.signs.push([x + 90, 'tank']); x += 250; }
-      else { L.hydrants.push(x + 20); x += 120; }
+      else { L.hydrants.push(x + 20); plainH.add(x + 20); x += 120; }
     }
     else if (p === 'jump') { L.signs.push([x, 'jump']); x += 170; }
     else if (p === 'low') wall(140, 'jump', 'steps'); // tutorial: a wall low enough to jump onto
@@ -316,6 +316,13 @@ function buildLevel(i, seed) {
   // infested stretches: dozens of slow-shooting monsters (flag 1)
   for (const [a, b, n] of L.infest) for (let j = 0; j < n; j++) L.blobs.push([Math.round(a + 40 + (b - a - 80) * (j + r()) / n), 50 + Math.round(r() * 50), 1]);
   if (i > 0) L.hydrants.unshift(60);
+  // a sick hydrant turns into the hydrant of its stretch once cured (v1.51): no regular hydrant within 350 of it.
+  // A plain one nearby is dropped; a needed one (start, tank sign, infested stretch) keeps its place and the sick one goes.
+  for (const t of L.towers.slice()) {
+    const near = L.hydrants.filter(h => Math.abs(h - (t[0] + t[1] / 2)) < 350);
+    if (near.some(h => !plainH.has(h))) L.towers.splice(L.towers.indexOf(t), 1);
+    else L.hydrants = L.hydrants.filter(h => !near.includes(h));
+  }
   L.waveEvery = i >= 1 ? Math.round(32 - d * 16) : 0;
   // bouncing slime balls (v1.46): groups of 1-4 hop in from the right; bigger groups more likely later
   L.bounceEvery = i >= 2 ? Math.round((30 - d * 12) / mm) : 0; L.bounceD = d;
