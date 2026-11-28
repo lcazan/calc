@@ -187,7 +187,7 @@ const UI = (() => {
     g = sec('Gadgets');
     item(g, iconCanvas(44, bootsIcon), 'Jet boots', 'Hold jump in the air to float', SAVE.up.boots ? 'using' : 'buy', BOOTS_COST, () => { SAVE.up.boots = true; });
     item(g, iconCanvas(44, balloonIcon), 'Water balloons', 'Throw balloons that splash a big spot clean', SAVE.up.balloon ? 'using' : 'buy', BALLOON_COST, () => { SAVE.up.balloon = true; });
-    item(g, iconCanvas(44, showerIcon), 'Shower head', SAVE.up.shower ? 'Tap the shower button on the left to switch' : 'Sprinkle lots of drops, great with soap!', SAVE.up.shower ? 'using' : 'buy', SHOWER_COST, () => { SAVE.up.shower = true; SAVE.shw = true; });
+    item(g, iconCanvas(44, showerIcon), 'Shower head', SAVE.up.shower ? 'Tap the shower button on the left to switch' : 'Sprinkle soapy suds on the ground: monsters slip and crawl!', SAVE.up.shower ? 'using' : 'buy', SHOWER_COST, () => { SAVE.up.shower = true; SAVE.shw = true; });
     item(g, iconCanvas(44, rainbowIcon), 'Rainbow water', SAVE.up.rainbow ? 'Tap to turn it on or off' : 'Spray every color!', SAVE.rbw ? 'using' : SAVE.up.rainbow ? 'owned' : 'buy', RAINBOW_COST,
       () => { SAVE.up.rainbow = true; SAVE.rbw = true; }, () => { SAVE.rbw = true; }, () => { SAVE.rbw = false; });
     g = sec('Hats');
@@ -269,7 +269,7 @@ const UI = (() => {
     if (SAVE.up.hose) tool(!G.storm, hoseIcon, null, () => { Sfx.click(); banner(G.storm ? 'Hose waits for the storm' : 'Fire hose: go to a red hydrant'); });
     if (SAVE.up.storm) tool(!!G.storm, stormIcon, SAVE.storms || 0, startStorm);
     // shower head (v1.43): lit = drops instead of the straight stream
-    if (SAVE.up.shower) tool(SAVE.shw, showerIcon, null, () => { Sfx.click(); SAVE.shw = !SAVE.shw; persist(); banner(SAVE.shw ? 'Shower spray!' : 'Straight jet!'); });
+    if (SAVE.up.shower) tool(SAVE.shw, showerIcon, null, () => { Sfx.click(); SAVE.shw = !SAVE.shw; persist(); banner(SAVE.shw ? 'Soapy suds!' : 'Straight jet!'); });
   }
   function drawFace() {
     const cv = $('face'), c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);

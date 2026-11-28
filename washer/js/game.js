@@ -616,9 +616,9 @@ function updSpray(dt) {
   P.aimA = clamp(Math.atan2(ady, adx), -1.25, 1.1);
   // clean
   const base = 3.2 * noz.pow * pr.pow * dt, amt = base * 3.4 * boost, r = noz.r * (truck ? 1.8 : hose ? 1.4 : 1); // things wash 3.4x base; the boss uses base
-  // shower head: drops do the washing; slime balls, valves and lift blocks still get the straight stream
+  // shower head: drops only lay suds on the ground (no washing, no hurting); slime balls, valves and lift blocks still get the straight stream
   P.shower = sh && (!t || t.k === 'cell' || t.k === 'en');
-  if (P.shower) { showerSpray(dt, R, base / dt, boost, r); P.hitting = G.dropHitT > 0; Sfx.spray(true, P.hitting, SAVE.up.pressure); return; }
+  if (P.shower) { showerSpray(dt, R); P.hitting = false; Sfx.spray(true, P.hitting, SAVE.up.pressure); return; }
   let got = 0;
   const [nzx, nzy] = nozzleWorld(), wb = waveBlocks(nzx, nzy, G.aim.x, G.aim.y);
   if (wb) { G.aim.x = wb.x; G.aim.y = GROUND - 40 * wb.size; G.tgt = { k: 'en', ref: wb }; }
@@ -674,22 +674,24 @@ function updWBalls(dt) {
   }
   G.wballs = G.wballs.filter(b => !b.dead);
 }
-// does a flying water balloon or shower drop (b, at py last frame) land on the floor, a platform/solid top, an unfinished object, a monster or a slime ball?
-function wetHit(b, py, objs, rad) {
+// does a flying water balloon or shower drop (b, at py last frame) land on the floor or a platform/solid top (balloons also: an unfinished object, a monster or a slime ball)?
+function landHit(b, py) {
   const onTop = s => b.vy > 0 && py <= s.y && b.y >= s.y && b.x > s.x && b.x < s.x + s.w;
-  return b.y >= GROUND - 4 || G.plats.some(onTop) || G.solids.some(onTop)
+  return b.y >= GROUND - 4 || G.plats.some(onTop) || G.solids.some(onTop);
+}
+function wetHit(b, py, objs, rad) {
+  return landHit(b, py)
     || objs.some(o => o.grid && !o.done && b.x > o.x && b.x < o.x + o.w && b.y > o.top && b.y < o.y)
     || G.enemies.some(e => e.hp > 0 && Math.hypot(e.x - b.x, e.y - e.r * 0.7 - b.y) < e.r + rad)
     || G.balls.some(s => Math.hypot(s.x - b.x, s.y - b.y) < s.r + rad);
 }
 // shower head (v1.43, shop gadget, toggled on the left edge): instead of the straight stream, a fan of drops is thrown
-// in arcs that land spread out from near the kid to the jet's full reach along the aim line (each thrown at the slowest speed that reaches its spot) and falls with gravity; each drop washes a small spot.
-// Not on the fire truck. With soap, every drop that lands on the ground makes soapy ground.
-const SHOWER_RATE = 70, SHOWER_G = 900, SHOWER_SHARE = 0.14; // drops per s, their gravity, each drop's share of one second of stream washing
+// in arcs that land spread out from near the kid to the jet's full reach along the aim line (each thrown at the slowest speed that reaches its spot) and falls with gravity.
+// Drops fly through objects and monsters (they wash and hurt nothing, v1.47); each one that lands on the ground makes soapy ground. Not on the fire truck.
+const SHOWER_RATE = 70, SHOWER_G = 900; // drops per s, their gravity
 function showerOn() { return SAVE.up.shower && SAVE.shw && !G.demo && !(G.truck && G.truck.on); }
-function showerSpray(dt, R, basePerS, boost, r) {
+function showerSpray(dt, R) {
   const P = G.p, [nx, ny] = nozzleWorld(), tn = Math.tan(P.aimA);
-  const tgt = G.tgt && G.tgt.k === 'cell' ? [G.tgt.o] : []; // drops burst only on the object aimed at, not on dirty things they fly past
   G.showerN = Math.min(4, (G.showerN || 0) + SHOWER_RATE * dt);
   for (; G.showerN >= 1 && G.drops.length < 260; G.showerN--) {
     // each drop lands somewhere between the kid and the jet's full reach R, along the aim line (never below the ground)
@@ -697,29 +699,22 @@ function showerSpray(dt, R, basePerS, boost, r) {
     const k = Math.min(1, R / Math.hypot(dx, dy)); dx *= k; dy *= k;
     const v = Math.sqrt(SHOWER_G * (dy + Math.hypot(dx, dy))) * 1.05, v2 = v * v, disc = v2 * v2 - SHOWER_G * (SHOWER_G * dx * dx + 2 * dy * v2);
     const a = (disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (SHOWER_G * dx)) : Math.PI / 4) + (Math.random() - 0.5) * 0.08, sp = v * (0.96 + Math.random() * 0.08);
-    G.drops.push({ x: nx, y: ny, vx: P.face * sp * Math.cos(a), vy: -sp * Math.sin(a), t: 0, tgt, base: basePerS * SHOWER_SHARE, boost, r });
+    G.drops.push({ x: nx, y: ny, vx: P.face * sp * Math.cos(a), vy: -sp * Math.sin(a), t: 0 });
   }
 }
 function updDrops(dt) {
-  G.dropHitT = Math.max(0, (G.dropHitT || 0) - dt);
   if (!G.drops.length) return;
-  const objs = G.boss && G.boss.st === 'fight' ? G.objs.concat([G.boss.o]) : G.objs;
   for (const d of G.drops) {
     const py = d.y; d.t += dt; d.vy += SHOWER_G * dt; d.x += d.vx * dt; d.y += d.vy * dt;
-    if (wetHit(d, py, d.tgt, 8)) { d.dead = true; dropHit(d, objs); }
+    if (landHit(d, py)) { d.dead = true; dropHit(d); }
     else if (d.t > 3) d.dead = true;
   }
   G.drops = G.drops.filter(d => !d.dead);
 }
-function dropHit(d, objs) {
-  const x = d.x, y = Math.min(d.y, GROUND - 4), amt = d.base * 3.4 * d.boost;
-  let got = 0;
-  for (const o of objs) if (!tooLow(o)) got += washObj(o, x, y, d.r, G.boss && o === G.boss.o ? d.base * G.boss.armor : amt);
-  for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - e.r * 0.7 - y) < e.r + d.r) { e.hp -= SHOWER_SHARE * d.boost * gearMult() * (SAVE.up.soap ? 1.33 : 1) / (G.L.tough || 2); e.flash = 0.1; got = 1; }
-  for (const s of G.balls) if (Math.hypot(s.x - x, s.y - y) < s.r + d.r) { s.hp -= amt; got = 1; }
-  if (got > 0) G.dropHitT = 0.2;
+function dropHit(d) {
+  const x = d.x, y = Math.min(d.y, GROUND - 4);
   if (Math.random() < 0.5) part(x, y, (Math.random() - 0.5) * 120, -60 - Math.random() * 120, 0.3, 1.5 + Math.random() * 2, sprayRainbow() ? rainbow(G.t + Math.random()) : '#d6f1ff', 'c');
-  if (SAVE.up.soap && y >= GROUND - 6 && !holeAt(x, -20) && !lakeCol(x, -20)) { G.soapG[Math.floor(x / SOAP_CELL)] = 1; if (Math.random() < 0.25) bubbles(x, y - 6, 1); }
+  if (y >= GROUND - 6 && !holeAt(x, -20) && !lakeCol(x, -20)) { G.soapG[Math.floor(x / SOAP_CELL)] = 1; if (Math.random() < 0.25) bubbles(x, y - 6, 1); }
 }
 function burstBalloon(x, y, objs) {
   Sfx.splat(); splash(x, y, sprayRainbow() ? rainbow(G.t) : '#9fdcff', 26); part(x, y, 0, -20, 0.5, BALLOON_R * 0.7, 'rgba(255,255,255,.6)', 'm', 0);
@@ -987,7 +982,7 @@ function updBouncers(dt) {
   let x = x0;
   for (let i = 0; i < n; i++) {
     const ph = Math.random(), T = 2 * BOUNCE_V / BOUNCE_G, t = ph * T; // start somewhere in a hop so they're out of sync
-    G.enemies.push({ kind: 'bouncer', x, y: GROUND - (BOUNCE_V * t - 0.5 * BOUNCE_G * t * t), fl: GROUND, vy: -BOUNCE_V + BOUNCE_G * t, dir: -1, spd: 105 + G.idx * 1.5, hp: 0.8, hp0: 0.8, r: 24, sq: 0, flash: 0, t: 0 });
+    G.enemies.push({ kind: 'bouncer', x, y: GROUND - (BOUNCE_V * t - 0.5 * BOUNCE_G * t * t), fl: GROUND, vy: -BOUNCE_V + BOUNCE_G * t, dir: -1, spd: 105 + G.idx * 1.5, hp: 1, hp0: 1, r: 24, sq: 0, flash: 0, t: 0 });
     x += 80 + Math.random() * 60;
   }
   Sfx.whoosh();
