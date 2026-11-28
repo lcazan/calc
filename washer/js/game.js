@@ -263,12 +263,16 @@ function updToggles(dt) {
   const P = G.p;
   for (const s of G.solids) {
     if (!s.tog) continue;
-    // calling it up (v1.38): standing on the block pile right next to a lowered lift block brings it up after 0.5 s
-    const top = P.onS && !P.onS.tog && P.ground && G.respawnT <= 0 ? P.onS : null;
-    if (!s.tog.up && top && top.y <= GROUND - s.tog.hi + 4 && (Math.abs(top.x + top.w - s.x) < 6 || Math.abs(s.x + s.w - top.x) < 6) && Math.abs(P.x - (top.x < s.x ? s.x : s.x + s.w)) < 90) {
-      if ((s.tog.callT = (s.tog.callT || 0) + dt) > 0.5) { s.tog.callT = 0; flipToggle(s); hintOnce('liftCall', 'The lift block came up to get you!'); }
+    // automatic (v1.48): 0.5 s after the kid steps on, it rides to the other end (once per step-on);
+    // with the kid off it, it comes down when he stands on the ground near it, and up when he stands up at its top height near it
+    let want = s.tog.up ? s.tog.hi : s.tog.lo;
+    const still = P.ground && G.respawnT <= 0 && s.h === want, near = P.x > s.x - 200 && P.x < s.x + s.w + 200;
+    const go = P.onS === s ? still && !s.tog.rode
+      : still && near && (s.tog.up ? P.y >= GROUND - 4 : P.y <= GROUND - s.tog.hi + 12);
+    if (P.onS !== s) s.tog.rode = false;
+    if (go) {
+      if ((s.tog.callT = (s.tog.callT || 0) + dt) > 0.5) { s.tog.callT = 0; if (P.onS === s) s.tog.rode = true; flipToggle(s); want = s.tog.up ? s.tog.hi : s.tog.lo; if (P.onS !== s && s.tog.up) hintOnce('liftCall', 'The lift block came up to get you!'); }
     } else s.tog.callT = 0;
-    const want = s.tog.up ? s.tog.hi : s.tog.lo;
     if (s.h === want) continue;
     s.h = approach(s.h, want, 170 * dt); s.y = GROUND - s.h;
     if (s.h === want) Sfx.ding();
@@ -421,9 +425,9 @@ function updPlayer(dt) {
     if (!In.jump && P.vy < -380 && !P.hurtT && !P.bigJ) P.vy = -380;
     P.vy = Math.min(P.vy + 2100 * dt, 1000);
     // jet boots (v1.36): holding jump while falling hovers for JET_TIME; refilled on landing
-    if (P.ground) P.jet = JET_TIME;
+    if (P.ground) P.jet = JET_TIME + JET_UP * (SAVE.up.jetlv || 0);
     else if (SAVE.up.boots && ctl && In.jump && P.vy > 0 && P.jet > 0) {
-      P.jet -= dt; P.vy = Math.min(P.vy, 40);
+      P.jet -= dt; P.vy = Math.min(P.vy, 40 / (1 + (SAVE.up.jetlv || 0))); // each jet power level also sinks slower, so the extra seconds are really spent up high
       if (Math.random() < dt * 30) part(P.x + (Math.random() - 0.5) * 16, P.y, (Math.random() - 0.5) * 60, 240, 0.35, 3 + Math.random() * 3, sprayRainbow() ? rainbow(G.t) : '#bfe9ff', 'c');
     }
   }
@@ -568,7 +572,7 @@ function updSpray(dt) {
   const ok = (x, y) => { const dx = (x - hx) * P.face, dy = y - hy; if (dx < 16 || dx * dx + dy * dy > R * R) return false; const a = Math.atan2(dy, dx); return a > -1.25 && a < 1.1; };
   // spray-lift block: a fresh press while standing on it moves it (going down only when nothing up here needs washing)
   const press = P.spraying && !G.prevSpray; G.prevSpray = P.spraying;
-  if (press && P.ground && P.onS && P.onS.tog && (!P.onS.tog.up || !findCell(hx, hy, R, ok))) flipToggle(P.onS);
+  if (press && P.ground && P.onS && P.onS.tog && (!P.onS.tog.up || !findCell(hx, hy, R, ok))) { P.onS.tog.rode = true; flipToggle(P.onS); }
   if (!P.spraying) {
     P.hitting = false; P.shower = false; Sfx.spray(false, false, 0);
     G.aim.x = hx + P.face * R * 0.5; G.aim.y = hy + 30; G.tgt = null;
@@ -583,6 +587,7 @@ function updSpray(dt) {
   // choose a target
   G.retarget -= dt;
   let t = G.tgt;
+  if (sh && t && t.k !== 'valve' && t.k !== 'tog') t = null; // shower head: an area spray, it never aims at monsters, slime balls or dirt (v1.48)
   const valid = t && (t.k === 'ball' ? G.balls.includes(t.ref) && ok(t.ref.x, t.ref.y)
     : t.k === 'valve' ? t.ref.open && ok(...valvePos(t.ref))
     : t.k === 'tog' ? t.ref.tog.up && P.onS !== t.ref && ok(...togBase(t.ref))
@@ -590,12 +595,12 @@ function updSpray(dt) {
     : t.o.grid[t.i] > 0.06 && !t.o.done && ok(t.o.x + t.cx, t.o.top + t.cy));
   if (!valid || G.retarget <= 0 || t.k === 'cell') {
     let threat = null, bs = 1e12;
-    for (const b of G.balls) if (!b.mud && Math.abs(b.x - P.x) < 220 && ok(b.x, b.y)) { const s = (b.x - hx) ** 2 + (b.y - hy) ** 2; if (s < bs) { bs = s; threat = { k: 'ball', ref: b }; } }
+    if (!sh) for (const b of G.balls) if (!b.mud && Math.abs(b.x - P.x) < 220 && ok(b.x, b.y)) { const s = (b.x - hx) ** 2 + (b.y - hy) ** 2; if (s < bs) { bs = s; threat = { k: 'ball', ref: b }; } }
     if (!threat) for (const pp of G.pipes) if (pp.open && ok(...valvePos(pp))) { const [vx, vy] = valvePos(pp), s = (vx - hx) ** 2 + (vy - hy) ** 2; if (s < bs) { bs = s; threat = { k: 'valve', ref: pp }; } }
-    if (!threat) for (const e of G.enemies) if (e.hp > 0 && ok(e.x, e.y - e.r * 0.7)) { const s = (e.x - hx) ** 2 + (e.y - hy) ** 2; if (s < bs) { bs = s; threat = { k: 'en', ref: e }; } }
+    if (!threat && !sh) for (const e of G.enemies) if (e.hp > 0 && ok(e.x, e.y - e.r * 0.7)) { const s = (e.x - hx) ** 2 + (e.y - hy) ** 2; if (s < bs) { bs = s; threat = { k: 'en', ref: e }; } }
     if (threat) t = threat;
     else if (!valid || G.retarget <= 0) {
-      G.needClimb = false; t = findCell(hx, hy, R, ok);
+      G.needClimb = false; t = sh ? null : findCell(hx, hy, R, ok);
       // nothing to wash: aim at the base of a raised lift block the kid is not standing on (brings it back down)
       if (!t) for (const s2 of G.solids) if (s2.tog && s2.tog.up && P.onS !== s2 && ok(...togBase(s2))) { t = { k: 'tog', ref: s2 }; break; }
       if (!t && G.needClimb) hintOnce('climb', 'I need to climb up there to wash that!');
@@ -616,9 +621,9 @@ function updSpray(dt) {
   P.aimA = clamp(Math.atan2(ady, adx), -1.25, 1.1);
   // clean
   const base = 3.2 * noz.pow * pr.pow * dt, amt = base * 3.4 * boost, r = noz.r * (truck ? 1.8 : hose ? 1.4 : 1); // things wash 3.4x base; the boss uses base
-  // shower head: drops only lay suds on the ground (no washing, no hurting); slime balls, valves and lift blocks still get the straight stream
-  P.shower = sh && (!t || t.k === 'cell' || t.k === 'en');
-  if (P.shower) { showerSpray(dt, R); P.hitting = false; Sfx.spray(true, P.hitting, SAVE.up.pressure); return; }
+  // shower head: drops cover the ground in front with suds and hurt monsters/slime balls they hit, but wash no dirt; valves and lift blocks still get the straight stream
+  P.shower = sh && !t;
+  if (P.shower) { showerSpray(dt, R, base / dt, boost); P.hitting = G.dropHitT > 0; Sfx.spray(true, P.hitting, SAVE.up.pressure); return; }
   let got = 0;
   const [nzx, nzy] = nozzleWorld(), wb = waveBlocks(nzx, nzy, G.aim.x, G.aim.y);
   if (wb) { G.aim.x = wb.x; G.aim.y = GROUND - 40 * wb.size; G.tgt = { k: 'en', ref: wb }; }
@@ -674,23 +679,20 @@ function updWBalls(dt) {
   }
   G.wballs = G.wballs.filter(b => !b.dead);
 }
-// does a flying water balloon or shower drop (b, at py last frame) land on the floor or a platform/solid top (balloons also: an unfinished object, a monster or a slime ball)?
-function landHit(b, py) {
-  const onTop = s => b.vy > 0 && py <= s.y && b.y >= s.y && b.x > s.x && b.x < s.x + s.w;
-  return b.y >= GROUND - 4 || G.plats.some(onTop) || G.solids.some(onTop);
-}
+// does a flying water balloon or shower drop (b, at py last frame) land on the floor or a platform/solid top (an unfinished object (balloons only: drops get no objs), a monster or a slime ball?
 function wetHit(b, py, objs, rad) {
-  return landHit(b, py)
+  const onTop = s => b.vy > 0 && py <= s.y && b.y >= s.y && b.x > s.x && b.x < s.x + s.w;
+  return b.y >= GROUND - 4 || G.plats.some(onTop) || G.solids.some(onTop)
     || objs.some(o => o.grid && !o.done && b.x > o.x && b.x < o.x + o.w && b.y > o.top && b.y < o.y)
     || G.enemies.some(e => e.hp > 0 && Math.hypot(e.x - b.x, e.y - e.r * 0.7 - b.y) < e.r + rad)
     || G.balls.some(s => Math.hypot(s.x - b.x, s.y - b.y) < s.r + rad);
 }
 // shower head (v1.43, shop gadget, toggled on the left edge): instead of the straight stream, a fan of drops is thrown
 // in arcs that land spread out from near the kid to the jet's full reach along the aim line (each thrown at the slowest speed that reaches its spot) and falls with gravity.
-// Drops fly through objects and monsters (they wash and hurt nothing, v1.47); each one that lands on the ground makes soapy ground. Not on the fire truck.
-const SHOWER_RATE = 70, SHOWER_G = 900; // drops per s, their gravity
-function showerOn() { return SAVE.up.shower && SAVE.shw && !G.demo && !(G.truck && G.truck.on); }
-function showerSpray(dt, R) {
+// Needs Soap. Drops fly through objects (they wash no dirt), burst on monsters and slime balls (hurting them a little) and make soapy ground where they land. Not on the fire truck.
+const SHOWER_RATE = 70, SHOWER_G = 900, SHOWER_SHARE = 0.14; // drops per s, their gravity, each drop's share of one second of stream on a monster
+function showerOn() { return SAVE.up.shower && SAVE.up.soap && SAVE.shw && !G.demo && !(G.truck && G.truck.on); }
+function showerSpray(dt, R, basePerS, boost) {
   const P = G.p, [nx, ny] = nozzleWorld(), tn = Math.tan(P.aimA);
   G.showerN = Math.min(4, (G.showerN || 0) + SHOWER_RATE * dt);
   for (; G.showerN >= 1 && G.drops.length < 260; G.showerN--) {
@@ -699,20 +701,25 @@ function showerSpray(dt, R) {
     const k = Math.min(1, R / Math.hypot(dx, dy)); dx *= k; dy *= k;
     const v = Math.sqrt(SHOWER_G * (dy + Math.hypot(dx, dy))) * 1.05, v2 = v * v, disc = v2 * v2 - SHOWER_G * (SHOWER_G * dx * dx + 2 * dy * v2);
     const a = (disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (SHOWER_G * dx)) : Math.PI / 4) + (Math.random() - 0.5) * 0.08, sp = v * (0.96 + Math.random() * 0.08);
-    G.drops.push({ x: nx, y: ny, vx: P.face * sp * Math.cos(a), vy: -sp * Math.sin(a), t: 0 });
+    G.drops.push({ x: nx, y: ny, vx: P.face * sp * Math.cos(a), vy: -sp * Math.sin(a), t: 0, base: basePerS * SHOWER_SHARE, boost });
   }
 }
 function updDrops(dt) {
+  G.dropHitT = Math.max(0, (G.dropHitT || 0) - dt);
   if (!G.drops.length) return;
   for (const d of G.drops) {
     const py = d.y; d.t += dt; d.vy += SHOWER_G * dt; d.x += d.vx * dt; d.y += d.vy * dt;
-    if (landHit(d, py)) { d.dead = true; dropHit(d); }
+    if (wetHit(d, py, [], 8)) { d.dead = true; dropHit(d); }
     else if (d.t > 3) d.dead = true;
   }
   G.drops = G.drops.filter(d => !d.dead);
 }
 function dropHit(d) {
   const x = d.x, y = Math.min(d.y, GROUND - 4);
+  let got = 0;
+  for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - e.r * 0.7 - y) < e.r + 8) { e.hp -= SHOWER_SHARE * d.boost * gearMult() * 1.33 / (G.L.tough || 2); e.flash = 0.1; got = 1; }
+  for (const s of G.balls) if (Math.hypot(s.x - x, s.y - y) < s.r + 8) { s.hp -= d.base * 3.4 * d.boost; got = 1; }
+  if (got) G.dropHitT = 0.2;
   if (Math.random() < 0.5) part(x, y, (Math.random() - 0.5) * 120, -60 - Math.random() * 120, 0.3, 1.5 + Math.random() * 2, sprayRainbow() ? rainbow(G.t + Math.random()) : '#d6f1ff', 'c');
   if (y >= GROUND - 6 && !holeAt(x, -20) && !lakeCol(x, -20)) { G.soapG[Math.floor(x / SOAP_CELL)] = 1; if (Math.random() < 0.25) bubbles(x, y - 6, 1); }
 }
@@ -1133,7 +1140,7 @@ function updProgress(dt) {
   if (G.under && G.t > 1.5) hintOnce('sewer', 'Slime worms! Wash them, then ride the lift up!');
   if (G.under && G.holes.some(h => (h.x - P.x) * P.face > 0 && Math.abs(h.x - P.x) < 300)) hintOnce('slimePit', 'A slime pit! Jump over it!');
   if (G.solids.some(s => s.kind === 'hurdle' && (s.x - P.x) * P.face > 0 && s.x - P.x < 300 && s.x > P.x)) hintOnce('hurdle', 'Construction barriers! Jump over them!');
-  if (G.solids.some(s => s.tog && Math.abs(s.x - P.x) < 300)) hintOnce('lift', 'A lift block! Stand on it and spray to make it go up!');
+  if (G.solids.some(s => s.tog && Math.abs(s.x - P.x) < 300)) hintOnce('lift', 'A lift block! Stand on it and it takes you up!');
   if (G.truck && !G.truck.on && Math.abs(G.truck.x - P.x) < 500) hintOnce('truck', 'A fire truck! Walk up to it to hop in!');
   if (SAVE.up.boots && !G.p.ground && !G.p.swim) hintOnce('boots', 'Jet boots! Keep holding jump in the air to float!');
   if (SAVE.up.balloon) hintOnce('balloon', 'Tap the pink balloon button to throw a water balloon!');

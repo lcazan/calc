@@ -2,7 +2,7 @@
 // Super Splash: menus, saving, input and the main loop
 const SAVE_KEY = 'supersplash-v1';
 const SAVE_DEF = { gender: 'boy', skin: 0, hair: 0, sound: true, music: true, voice: true, diff: 'medium', nomon: false, coins: 0, unlocked: 1, done: [],
-  up: { pressure: 0, tank: 0, soap: false, hose: false, longhose: false, hugehose: false, boots: false, balloon: false, rainbow: false, storm: false, shower: false }, storms: 0, shw: false, nozzles: ['fan'], noz: 'fan', hats: ['none'], hat: 'none', colors: ['yellow'], color: 'yellow', seenIntro: false, ver: 2 };
+  up: { pressure: 0, tank: 0, soap: false, hose: false, longhose: false, hugehose: false, boots: false, jetlv: 0, balloon: false, rainbow: false, storm: false, shower: false }, storms: 0, shw: false, nozzles: ['fan'], noz: 'fan', hats: ['none'], hat: 'none', colors: ['yellow'], color: 'yellow', seenIntro: false, ver: 2 };
 function loadSave() {
   const d = JSON.parse(JSON.stringify(SAVE_DEF));
   // the save is kept twice (v1.25); if the main copy is missing or broken the backup is used, so progress is never lost to a bad read
@@ -186,8 +186,10 @@ const UI = (() => {
     item(g, iconCanvas(44, soapIcon), 'Soap', soapOk ? 'Sudsy spray: washed things stay clean' : 'Max out Pressure first', SAVE.up.soap ? 'using' : soapOk ? 'buy' : 'locked', SOAP_COST, () => { SAVE.up.soap = true; });
     g = sec('Gadgets');
     item(g, iconCanvas(44, bootsIcon), 'Jet boots', 'Hold jump in the air to float', SAVE.up.boots ? 'using' : 'buy', BOOTS_COST, () => { SAVE.up.boots = true; });
+    const jl = SAVE.up.jetlv || 0;
+    item(g, iconCanvas(44, bootsIcon), 'Jet power', SAVE.up.boots ? `Float ${JET_TIME + JET_UP * jl} s in the air ${pips(jl, 4)}` : 'Buy the Jet boots first', !SAVE.up.boots ? 'locked' : jl >= 3 ? 'max' : 'buy', JET_UP_COST[Math.min(jl, 2)], () => { SAVE.up.jetlv = jl + 1; });
     item(g, iconCanvas(44, balloonIcon), 'Water balloons', 'Throw balloons that splash a big spot clean', SAVE.up.balloon ? 'using' : 'buy', BALLOON_COST, () => { SAVE.up.balloon = true; });
-    item(g, iconCanvas(44, showerIcon), 'Shower head', SAVE.up.shower ? 'Tap the shower button on the left to switch' : 'Sprinkle soapy suds on the ground: monsters slip and crawl!', SAVE.up.shower ? 'using' : 'buy', SHOWER_COST, () => { SAVE.up.shower = true; SAVE.shw = true; });
+    item(g, iconCanvas(44, showerIcon), 'Shower head', SAVE.up.shower ? 'Tap the shower button on the left to switch' : SAVE.up.soap ? 'Sprinkle soapy suds all over the ground: monsters slip and crawl!' : 'Buy Soap first', SAVE.up.shower ? 'using' : SAVE.up.soap ? 'buy' : 'locked', SHOWER_COST, () => { SAVE.up.shower = true; SAVE.shw = true; });
     item(g, iconCanvas(44, rainbowIcon), 'Rainbow water', SAVE.up.rainbow ? 'Tap to turn it on or off' : 'Spray every color!', SAVE.rbw ? 'using' : SAVE.up.rainbow ? 'owned' : 'buy', RAINBOW_COST,
       () => { SAVE.up.rainbow = true; SAVE.rbw = true; }, () => { SAVE.rbw = true; }, () => { SAVE.rbw = false; });
     g = sec('Hats');
@@ -269,7 +271,7 @@ const UI = (() => {
     if (SAVE.up.hose) tool(!G.storm, hoseIcon, null, () => { Sfx.click(); banner(G.storm ? 'Hose waits for the storm' : 'Fire hose: go to a red hydrant'); });
     if (SAVE.up.storm) tool(!!G.storm, stormIcon, SAVE.storms || 0, startStorm);
     // shower head (v1.43): lit = drops instead of the straight stream
-    if (SAVE.up.shower) tool(SAVE.shw, showerIcon, null, () => { Sfx.click(); SAVE.shw = !SAVE.shw; persist(); banner(SAVE.shw ? 'Soapy suds!' : 'Straight jet!'); });
+    if (SAVE.up.shower && SAVE.up.soap) tool(SAVE.shw, showerIcon, null, () => { Sfx.click(); SAVE.shw = !SAVE.shw; persist(); banner(SAVE.shw ? 'Soapy suds!' : 'Straight jet!'); });
   }
   function drawFace() {
     const cv = $('face'), c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
