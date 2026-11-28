@@ -119,6 +119,8 @@ function gearMult() {
 function curNozzle() { return NOZZLES[SAVE.noz] || NOZZLES.fan; }
 function curPressure() { return PRESSURE[SAVE.up.pressure] || PRESSURE[0]; }
 const DIFFS = { easy: 5, medium: 4, hard: 3, ultra: 1 };
+// Settings → Easy → No monsters (v1.39): no monster spawns at all; towers stay quiet, the boss only spins and re-slimes
+function noMon() { return SAVE.diff === 'easy' && !!SAVE.nomon; }
 function maxHearts() { return DIFFS[SAVE.diff] || 4; }
 function tankMul() { return ({ easy: 1.25, medium: 1, hard: 0.75, ultra: 0.5 })[SAVE.diff] || 1; }
 function tankMax() { return (TANK[SAVE.up.tank] || TANK[0]) * tankMul(); }
@@ -160,6 +162,7 @@ function startLevel(L, idx, demo) {
   for (const [x, range] of (L.worms || [])) { const [a, b] = clipRange(x, range); G.enemies.push({ kind: 'worm', x, y: GROUND, minX: a, maxX: b, dir: Math.random() < 0.5 ? 1 : -1, hp: 0.8, hp0: 0.8, r: 22, t: Math.random() * 3, flash: 0, spitT: 2 + Math.random() * 2, rear: 0 }); }
   if (L.king) G.enemies.push({ kind: 'king', x: L.king, y: GROUND, hp: 5, hp0: 5, r: 62, t: 0, flash: 0, atkT: 1.5, wind: 0, next: null, shots: 0, awake: false, face: -1 });
   for (const [x, range, y] of (L.birds || [])) G.enemies.push({ kind: 'bird', req: true, x, y, y0: y, minX: x - range, maxX: x + range, dir: 1, hp: 0.6, hp0: 0.6, flash: 0, dropT: 2, r: 24, t: 0 });
+  if (noMon()) G.enemies.length = 0;
   G.birdsReq = G.enemies.filter(e => e.req).length;
   G.total = G.objs.filter(o => o.count && o.grid).length + G.birdsReq + G.pipes.length;
   if (L.boss) G.arena = { x: L.boss.x, fight: L.boss.fight, started: false, L: 0 };
@@ -503,7 +506,7 @@ function updBelts(dt) {
   const P = G.p;
   for (const b of G.belts) {
     b.off = (b.off + dt * BELT_SPD) % 40;
-    if (G.demo || G.done || G.respawnT > 0 || P.x < b.x - 350 || P.x > b.x + b.w - 80) continue;
+    if (G.demo || G.done || G.respawnT > 0 || noMon() || P.x < b.x - 350 || P.x > b.x + b.w - 80) continue;
     if (b.x < G.cam.x + view.W) hintOnce('belt', 'A backwards belt! Jump again and again while you walk to get across!');
     b.t -= dt; if (b.t > 0) continue;
     b.t = b.ev * (0.8 + Math.random() * 0.4);
@@ -516,7 +519,7 @@ function updBelts(dt) {
 function updZones(dt) {
   const P = G.p;
   for (const z of G.zones) {
-    if (z.n <= 0 || G.demo || G.done || G.respawnT > 0 || P.x < z.x0 - 150 || P.x > z.x1 + 150) continue;
+    if (z.n <= 0 || noMon() || G.demo || G.done || G.respawnT > 0 || P.x < z.x0 - 150 || P.x > z.x1 + 150) continue;
     z.t -= dt; if (z.t > 0) continue;
     if (G.enemies.filter(e => e.zone === z).length >= 6) { z.t = 1; continue; }
     z.t = 0.9 + Math.random() * 0.9; z.n--;
@@ -873,7 +876,7 @@ function updSpinners(dt) {
   }
 }
 function updWaves(dt) {
-  if (!G.L.waveEvery || G.done || G.respawnT > 0 || (G.arena && G.arena.started)) return;
+  if (!G.L.waveEvery || noMon() || G.done || G.respawnT > 0 || (G.arena && G.arena.started)) return;
   G.waveT -= dt; if (G.waveT > 0) return;
   const P = G.p, dir = -P.face, x0 = P.face > 0 ? G.cam.x + view.W + 80 : G.cam.x - 80;
   const lo = Math.min(x0, P.x), hi = Math.max(x0, P.x);
@@ -893,7 +896,7 @@ function updPipes(dt) {
     if (!pp.open) { if (Math.random() < dt * 6) part(mx, my + 10, -30 - Math.random() * 30, 0, 0.8, 3, '#bfe9ff', 'c'); continue; }
     if (Math.random() < dt * 8) part(mx, my + 8, -40 - Math.random() * 60, 0, 0.8, 3 + Math.random() * 3, G.L.dirt === 'slime' ? '#7fb52e' : '#7b5431', 'c');
     const near = Math.abs(P.x - pp.x) < 900;
-    if (!near || G.demo || G.respawnT > 0 || G.done) continue;
+    if (!near || G.demo || G.respawnT > 0 || G.done || noMon()) continue;
     if (pp.x < G.cam.x + view.W) hintOnce('pipe', 'Monsters are coming out of that sewer pipe! Spray the valve wheel on top to close it!');
     pp.spawnT -= dt; if (pp.spawnT > 0) continue;
     pp.spawnT = (L.pipeEvery || 3) * (0.8 + Math.random() * 0.4); pp.n++;
@@ -912,7 +915,7 @@ function updPipes(dt) {
 function updTowers(dt) {
   const P = G.p;
   for (const s of G.solids) {
-    const tw = s.tower; if (!tw || tw.off) continue;
+    const tw = s.tower; if (!tw || tw.off || noMon()) continue;
     const cx = s.x + s.w / 2, near = Math.abs(P.x - cx) < 650;
     tw.charge = 0;
     if (!near || G.demo || G.done || G.respawnT > 0) continue;
@@ -935,7 +938,7 @@ function plugTower(s) {
 // a steady trickle of mud monsters dropping in ahead of the kid while the slime wall is still shut
 function updTrickle(dt) {
   const L = G.L, P = G.p;
-  if (!L.blobEvery || G.demo || G.done || G.respawnT > 0 || (G.arena && G.arena.started) || (G.wall && G.wall.open)) return;
+  if (!L.blobEvery || noMon() || G.demo || G.done || G.respawnT > 0 || (G.arena && G.arena.started) || (G.wall && G.wall.open)) return;
   G.blobT -= dt; if (G.blobT > 0) return;
   if (G.enemies.filter(e => e.trickle).length >= L.blobMax) { G.blobT = 2; return; }
   const lim = G.wall ? G.wall.x - 60 : L.len - 200;
@@ -1063,6 +1066,7 @@ function startBoss() {
   Sfx.music('boss');
 }
 function bossAttack(b, kind, L, R) {
+  if (noMon() && (kind === 'blobs' || kind === 'birds')) kind = 'spin';
   const f = G.arena.fight;
   b.mood = 'laugh'; b.moodT = 1.2; Sfx.laugh();
   if (kind === 'blobs') {
@@ -1110,7 +1114,7 @@ function updBoss(dt) {
       b.vx = Math.sign(b.tx - b.x) * (55 + diff * 20) * (b.hitT > 0 ? 0.35 : 1);
     }
     b.waveT -= dt;
-    if (b.waveT <= 0 && b.ground && G.enemies.filter(e => e.kind === 'wave').length < 2) {
+    if (b.waveT <= 0 && b.ground && !noMon() && G.enemies.filter(e => e.kind === 'wave').length < 2) {
       b.waveT = [0, 7, 5.5, 4.5][diff] * (0.85 + Math.random() * 0.3);
       G.enemies.push({ kind: 'wave', x: b.x + b.face * 90, y: GROUND, dir: b.face, spd: 75 + diff * 12, hp: 1.5, hp0: 1.5, r: 46, size: 1, flash: 0, t: 0 });
       Sfx.whoosh(); b.mood = 'laugh'; b.moodT = 1; if (Math.random() < 0.5) bossSay(pick(['Slime wave, GO!', 'Surf the slime!', 'Wash THAT, little washer!']));

@@ -1,7 +1,7 @@
 'use strict';
 // Super Splash: menus, saving, input and the main loop
 const SAVE_KEY = 'supersplash-v1';
-const SAVE_DEF = { gender: 'boy', skin: 0, hair: 0, sound: true, music: true, voice: true, diff: 'medium', coins: 0, unlocked: 1, done: [],
+const SAVE_DEF = { gender: 'boy', skin: 0, hair: 0, sound: true, music: true, voice: true, diff: 'medium', nomon: false, coins: 0, unlocked: 1, done: [],
   up: { pressure: 0, tank: 0, soap: false, hose: false, longhose: false, boots: false, balloon: false, rainbow: false, storm: false }, storms: 0, nozzles: ['fan'], noz: 'fan', hats: ['none'], hat: 'none', colors: ['yellow'], color: 'yellow', seenIntro: false, ver: 2 };
 function loadSave() {
   const d = JSON.parse(JSON.stringify(SAVE_DEF));
@@ -232,6 +232,7 @@ const UI = (() => {
     sw('skinSw', SKINS, 'skin'); sw('hairSw', HAIRS, 'hair');
     for (const k of ['sound', 'music', 'voice']) $('tg_' + k).classList.toggle('on', !!SAVE[k]);
     for (const k in DIFFS) $('df_' + k).classList.toggle('sel', SAVE.diff === k);
+    $('tg_nomon').hidden = SAVE.diff !== 'easy'; $('tg_nomon').classList.toggle('on', !!SAVE.nomon);
     $('resetBtn').textContent = 'Start over'; $('resetBtn').classList.remove('warn');
   }
   function toggle(k) { SAVE[k] = !SAVE[k]; persist(); Sfx.init(); Sfx.apply(); if (k === 'voice' && SAVE.voice) Sfx.say('I will read to you!'); if (k !== 'voice' || !SAVE.voice) Sfx.click(); if (!SAVE.voice) Sfx.hush(); renderSettings(); }
@@ -240,7 +241,7 @@ const UI = (() => {
     // grown-ups only (v1.26): kids can't type ERASE, so a curious tap can't wipe the progress
     let ans = null; try { ans = window.prompt('Grown-ups only: this erases ALL progress, coins and items.\nType ERASE to confirm.'); } catch (e) { }
     if (!ans || ans.trim().toUpperCase() !== 'ERASE') { b.classList.remove('warn'); b.textContent = 'Start over'; return; }
-    const keep = { gender: SAVE.gender, skin: SAVE.skin, hair: SAVE.hair, sound: SAVE.sound, music: SAVE.music, voice: SAVE.voice, diff: SAVE.diff };
+    const keep = { gender: SAVE.gender, skin: SAVE.skin, hair: SAVE.hair, sound: SAVE.sound, music: SAVE.music, voice: SAVE.voice, diff: SAVE.diff, nomon: SAVE.nomon };
     SAVE = Object.assign(JSON.parse(JSON.stringify(SAVE_DEF)), keep); persist(); renderSettings(); Sfx.nope();
   }
   function settingsClose() {
@@ -347,7 +348,10 @@ const UI = (() => {
     on('pickBoy', () => { click(); SAVE.gender = 'boy'; persist(); renderSettings(); });
     on('pickGirl', () => { click(); SAVE.gender = 'girl'; persist(); renderSettings(); });
     for (const k of ['sound', 'music', 'voice']) on('tg_' + k, () => toggle(k));
-    for (const k in DIFFS) on('df_' + k, () => { click(); SAVE.diff = k; persist(); if (G && G.p) { G.p.hearts = Math.min(G.p.hearts, maxHearts()); G.p.tank = Math.min(G.p.tank, tankMax()); hudReset(); } renderSettings(); });
+    // monsters already in the level go away at once when No monsters turns on (birds/king then count as done)
+    const diffChanged = () => { persist(); if (G && G.p) { G.p.hearts = Math.min(G.p.hearts, maxHearts()); G.p.tank = Math.min(G.p.tank, tankMax()); if (noMon()) G.enemies.length = 0; hudReset(); } renderSettings(); };
+    for (const k in DIFFS) on('df_' + k, () => { click(); SAVE.diff = k; diffChanged(); });
+    on('tg_nomon', () => { click(); SAVE.nomon = !SAVE.nomon; diffChanged(); });
     on('resetBtn', reset);
     on('storyNext', storyNext);
     on('storySkip', () => { click(); story.i = story.pages.length - 1; storyNext(); });
