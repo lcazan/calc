@@ -317,6 +317,8 @@ function buildLevel(i, seed) {
   for (const [a, b, n] of L.infest) for (let j = 0; j < n; j++) L.blobs.push([Math.round(a + 40 + (b - a - 80) * (j + r()) / n), 50 + Math.round(r() * 50), 1]);
   if (i > 0) L.hydrants.unshift(60);
   L.waveEvery = i >= 1 ? Math.round(32 - d * 16) : 0;
+  // bouncing slime balls (v1.46): groups of 1-4 hop in from the right; bigger groups more likely later
+  L.bounceEvery = i >= 2 ? Math.round((30 - d * 12) / mm) : 0; L.bounceD = d;
   // mud monsters keep dropping in while the slime wall is shut (v1.11)
   L.blobEvery = i === 0 ? 0 : Math.round((10 - d * 5.5) / mm * 10) / 10; L.blobMax = Math.max(1, Math.round((2 + Math.round(d * 3)) * mm));
   L.pipeEvery = Math.round((3.2 - 1.4 * d) / mm * 10) / 10; L.pipeMax = Math.max(1, Math.round((3 + (d > 0.5 ? 1 : 0)) * mm)); L.pipeWaves = i >= 9;

@@ -1701,6 +1701,22 @@ function drawWave(c, e, t) {
   c.beginPath(); c.arc(W * 0.08, -H * 0.36, 9 * s, 0.2, Math.PI - 0.2); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
   c.restore();
 }
+// bouncing slime ball (v1.46): squashes flat for a moment on each landing, stretches a little in the air
+function drawBouncer(c, e, t) {
+  const r = e.r * (0.6 + 0.4 * Math.max(0, e.hp) / e.hp0), k = Math.sin(Math.min(1, e.sq / 0.18) * Math.PI);
+  const st = Math.min(0.14, Math.abs(e.vy) / BOUNCE_V * 0.14) * (1 - k), sx = 1 + 0.4 * k - st * 0.6, sy = 1 - 0.4 * k + st;
+  c.save(); c.translate(e.x, e.y); c.scale(sx, sy);
+  circ(c, 0, -r, r);
+  const g = c.createRadialGradient(-r * 0.3, -r * 1.4, r * 0.2, 0, -r, r); g.addColorStop(0, e.flash > 0 ? '#e4f7c6' : '#c6ef7a'); g.addColorStop(1, '#5a8f1e');
+  paint(c, g, 3);
+  c.fillStyle = 'rgba(255,255,255,.6)'; ell(c, -r * 0.4, -r * 1.5, r * 0.22, r * 0.14, -0.5); c.fill();
+  const dy = e.vy < 0 ? -2 : 2; // eyes look where it's going
+  ell(c, -r * 0.42, -r * 1.05, r * 0.24, r * 0.3); paint(c, '#fff', 2); ell(c, r * 0.02, -r * 1.05, r * 0.24, r * 0.3); paint(c, '#fff', 2);
+  circ(c, -r * 0.5, -r * 1.05 + dy, r * 0.11); paint(c, OUT, 0); circ(c, -r * 0.06, -r * 1.05 + dy, r * 0.11); paint(c, OUT, 0);
+  c.beginPath(); c.arc(-r * 0.2, -r * 0.62, r * 0.22, 0.2, Math.PI - 0.2); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
+  c.fillStyle = '#6f9a2a'; ell(c, r * 0.35, -r * 0.08, r * 0.14, r * 0.22 + Math.sin(t * 5) * 2); c.fill(); // drip
+  c.restore();
+}
 function drawCoin(c, x, y, t) {
   const sx = Math.abs(Math.cos(t * 5)) * 0.8 + 0.2;
   c.save(); c.translate(x, y); c.scale(sx, 1); circ(c, 0, 0, 10); paint(c, '#ffd23f', 2.5); circ(c, 0, 0, 6); paint(c, '#ffb300', 0);

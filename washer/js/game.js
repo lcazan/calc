@@ -134,7 +134,7 @@ function startLevel(L, idx, demo) {
   G = { L, idx, demo: !!demo, theme: L.theme, t: 0, objs: [], plats: [], solids: [], hydrants: [], enemies: [], balls: [], wballs: [], drops: [], coins: [], parts: [], texts: [], puddles: [],
     cam: { x: 0, y: 0, shake: 0 }, aim: { x: 0, y: 0 }, tgt: null, retarget: 0, lvlCoins: 0, cleaned: 0,
     wall: L.wall ? { x: L.wall, open: false, melt: 0 } : null, finish: L.finish || 0, boss: null, arena: null,
-    done: false, respawnT: 0, checkpoint: 120, nagT: 3, kidSay: null, demoT: 0, paused: false, waveT: 12 };
+    done: false, respawnT: 0, checkpoint: 120, nagT: 3, kidSay: null, demoT: 0, paused: false, waveT: 12, bounceT: 15 };
   let seed = (idx + 1) * 1000;
   for (const [type, x, v, by] of L.objs) G.objs.push(makeObj(type, x, by || GROUND, v || 0, L.dirt, seed++));
   for (const [x, y, w, style, top, mx, my, mv, ph] of (L.plats || [])) G.plats.push({ x, y, w, style, y0: y, y1: top || y, wait: 0, x0: x, mx: mx || 0, my: my || 0, mv: mv || 0, ph: ph || 0 });
@@ -211,6 +211,7 @@ function update(dt) {
   updEnemies(dt);
   updSpinners(dt);
   updWaves(dt);
+  updBouncers(dt);
   updPipes(dt);
   updTowers(dt);
   updTrickle(dt);
@@ -845,6 +846,25 @@ function updEnemies(dt) {
       const lo = G.arena && G.arena.started ? G.arena.L + 40 : 40, hi = G.L.len - 40;
       if (hitSolid || e.x < lo || e.x > hi) { e.dir = e.x < lo ? 1 : e.x > hi ? -1 : -e.dir; e.x += e.dir * 14; Sfx.splat(); for (let k = 0; k < 6; k++) part(e.x, GROUND - 40 * e.size, e.dir * Math.random() * 200, -Math.random() * 200, 0.5, 4, '#7fb52e', 'c'); }
       else if (Math.abs(P.x - e.x) < 52 * e.size + 12 && P.y > GROUND - 88 * e.size) hurtPlayer(e.x);
+    } else if (e.kind === 'bouncer') {
+      // bouncing slime ball (v1.46): hops once a second toward the left, squashes on landing, leaves goo; never turns
+      e.sq = Math.max(0, e.sq - dt); e.x += e.dir * e.spd * dt; e.vy += BOUNCE_G * dt; e.y += e.vy * dt;
+      let fl = GROUND, wallHit = G.wall && !G.wall.open && Math.abs(e.x - G.wall.x - 38) < 40;
+      for (const s of G.solids) if (e.x > s.x && e.x < s.x + s.w) { if (e.y - e.vy * dt <= s.y + 4) fl = Math.min(fl, s.y); else wallHit = true; }
+      if (wallHit || e.x < 20 || e.x < G.cam.x - 400) { e.hp = 0; e.noCoin = true; if (wallHit) splash(e.x, e.y - e.r, '#7fb52e', 12); continue; }
+      const pit = fl === GROUND && (holeAt(e.x, 0) || G.lakes.some(q => e.x > q.x && e.x < q.x + q.w));
+      if (e.y >= fl && e.vy > 0 && !pit) {
+        e.y = e.fl = fl; e.vy = -BOUNCE_V; e.sq = 0.18;
+        G.puddles.push({ x: e.x, y: fl, w: 20 + Math.random() * 14, life: 5, slime: true });
+        for (let k = 0; k < 5; k++) part(e.x, fl - 4, (Math.random() - 0.5) * 220, -60 - Math.random() * 120, 0.5, 3 + Math.random() * 3, '#7fb52e', 'c');
+        if (Math.abs(e.x - G.cam.x - view.W / 2) < view.W / 2 + 60) Sfx.splat();
+      }
+      if (pit && e.y > GROUND + 120) { e.hp = 0; e.gone = true; e.noCoin = true; continue; }
+      const cy = e.y - e.r;
+      if (Math.abs(P.x - e.x) < e.r + 12 && P.y > cy - e.r && P.y - 86 < cy + e.r * 0.6) {
+        if (P.vy > 150 && P.y < cy) { e.hp = 0; P.vy = -560; Sfx.jump(); }
+        else hurtPlayer(e.x);
+      }
     } else if (e.kind === 'blob') {
       if (e.fall) {
         e.vy = (e.vy || 0) + 1500 * dt; e.y += e.vy * dt; e.x += (e.vx || 0) * dt;
@@ -918,8 +938,9 @@ function updEnemies(dt) {
     if (e.hp <= 0 && e.gone) continue;
     if (e.hp <= 0) {
       if (e.kind === 'blob') { const col = swamp ? '#6f9a2a' : '#7b5431'; for (let k = 0; k < 14; k++) part(e.x, e.y - 20, (Math.random() - 0.5) * 520, -150 - Math.random() * 380, 0.9, 6 + Math.random() * 7, col, 'c'); if (!G.arena || !G.arena.started) for (const dx of [-55, 0, 50]) if (!holeAt(e.x + dx, 0)) G.puddles.push({ x: e.x + dx, w: 26 + Math.random() * 20, life: 2.5, slime: swamp }); shake(3); }
+      if (e.kind === 'bouncer' && (!G.arena || !G.arena.started)) for (const dx of [-30, 0, 28]) if (!holeAt(e.x + dx, 0)) G.puddles.push({ x: e.x + dx, y: e.fl, w: 22 + Math.random() * 16, life: 5, slime: true });
       if (e.kind === 'king') { shake(8); for (let k = 0; k < 30; k++) part(e.x, e.y - 60, (Math.random() - 0.5) * 700, -200 - Math.random() * 500, 1.1, 7 + Math.random() * 8, '#7fb52e', 'c'); kidSay('The Slime King is washed! The lift works now!', true); }
-      Sfx.pop(); splash(e.x, e.y - 20, e.kind === 'bird' ? '#4a3a5a' : e.kind === 'wave' || e.kind === 'worm' || e.kind === 'king' ? '#7fb52e' : (swamp ? '#6f9a2a' : '#7b5431'), e.kind === 'wave' ? 30 : 16); bubbles(e.x, e.y - 20, 6);
+      Sfx.pop(); splash(e.x, e.y - 20, e.kind === 'bird' ? '#4a3a5a' : e.kind === 'wave' || e.kind === 'worm' || e.kind === 'king' || e.kind === 'bouncer' ? '#7fb52e' : (swamp ? '#6f9a2a' : '#7b5431'), e.kind === 'wave' ? 30 : 16); bubbles(e.x, e.y - 20, 6);
       if (!e.noCoin) { spawnCoins(e.x, e.y - 30, e.kind === 'king' ? 15 : e.kind === 'wave' ? 4 : 2); floatText(e.x, e.y - 60, e.kind === 'king' ? 'Slime King washed!' : e.kind === 'wave' ? 'Wave washed!' : 'Splash!', '#bfe9ff', e.kind === 'king' ? 34 : 24); }
     }
   }
@@ -952,6 +973,25 @@ function updWaves(dt) {
   G.enemies.push({ kind: 'wave', x: x0, y: GROUND, dir, spd: 85 + G.idx * 1.5, hp: 1.5, hp0: 1.5, r: 46, size: 1, flash: 0, t: 0 });
   Sfx.whoosh();
   hintOnce('wave', 'A slime wave! Spray it, or jump over it when it gets small!');
+}
+// bouncing slime balls (v1.46): a gang of 1-4 hops in from the right edge, spaced a little and out of step
+const BOUNCE_G = 1600, BOUNCE_V = 800; // 1 hop per second, 200 units high: the kid fits under the top of a hop
+function updBouncers(dt) {
+  const L = G.L;
+  if (!L.bounceEvery || noMon() || G.demo || G.done || G.respawnT > 0 || (G.arena && G.arena.started)) return;
+  G.bounceT -= dt; if (G.bounceT > 0) return;
+  const x0 = G.cam.x + view.W + 80, d = L.bounceD || 0;
+  const n = 1 + (Math.random() < 0.3 + 0.25 * d) + (Math.random() < 0.15 + 0.2 * d) + (Math.random() < 0.06 + 0.12 * d);
+  if (x0 + 130 * n > L.len - 50 || (G.wall && !G.wall.open && G.wall.x < x0 + 130 * n) || G.enemies.some(e => e.kind === 'bouncer')) { G.bounceT = 4; return; }
+  G.bounceT = L.bounceEvery * (0.8 + Math.random() * 0.5);
+  let x = x0;
+  for (let i = 0; i < n; i++) {
+    const ph = Math.random(), T = 2 * BOUNCE_V / BOUNCE_G, t = ph * T; // start somewhere in a hop so they're out of sync
+    G.enemies.push({ kind: 'bouncer', x, y: GROUND - (BOUNCE_V * t - 0.5 * BOUNCE_G * t * t), fl: GROUND, vy: -BOUNCE_V + BOUNCE_G * t, dir: -1, spd: 105 + G.idx * 1.5, hp: 0.8, hp0: 0.8, r: 24, sq: 0, flash: 0, t: 0 });
+    x += 80 + Math.random() * 60;
+  }
+  Sfx.whoosh();
+  hintOnce('bouncer', n > 1 ? 'Bouncing slime balls! Spray them or jump on them!' : 'A bouncing slime ball! Run under it, spray it, or jump on it!');
 }
 // sewer pipes spit mud monsters, mud and (later) slime waves until the valve is closed (v1.11)
 function updPipes(dt) {
@@ -1271,7 +1311,7 @@ function render() {
   for (const [x, k] of (G.L.signs || [])) if (vis(x, 130)) drawSign(c, x, k, G.t);
   for (const p of G.plats) if (vis(p.x, p.w)) drawPlat(c, p, G.theme, G.t);
   for (const l of G.ladders) if (vis(l.x - 30, 60)) drawLadder(c, l.x, l.top);
-  for (const p of G.puddles) { c.globalAlpha = Math.min(1, p.life); ell(c, p.x, GROUND + 4, p.w, 7); c.fillStyle = p.slime ? '#6f9a2a' : '#6b4526'; c.fill(); c.globalAlpha = 1; }
+  for (const p of G.puddles) { c.globalAlpha = Math.min(1, p.life); ell(c, p.x, (p.y ?? GROUND) + 4, p.w, 7); c.fillStyle = p.slime ? '#6f9a2a' : '#6b4526'; c.fill(); c.globalAlpha = 1; }
   for (const o of G.objs) {
     if (!vis(o.x, o.w)) continue;
     const fade = o.type === 'puddle' && o.done ? 1 - (G.t - (o.goneAt || -9)) : 1;
@@ -1297,9 +1337,10 @@ function render() {
   if (G.heart) drawSkyHeart(c, G.heart.x, G.heart.y, G.heart.t, G.heart.land);
   for (const p of G.plats) if (p.exit && vis(p.x, p.w)) drawExitLight(c, p, G.t);
   for (const o of G.objs) if (o.type === 'spinner' && vis(o.x, o.w)) drawSpinnerHead(c, o.x + o.w / 2, o.top + PAD + 30, o.ang || 0, o.done, G.t);
+  for (const e of G.enemies) if (e.kind === 'bouncer') { const k = clamp(1 - (e.fl - e.y) / 220, 0.3, 1); ell(c, e.x, e.fl + 2, e.r * 1.1 * k, 5 * k); c.fillStyle = 'rgba(0,0,0,.15)'; c.fill(); }
   for (const e of G.enemies) if (e.kind === 'blob' && !e.fall) { ell(c, e.x, e.y + 2, e.r * 1.1, 5); c.fillStyle = 'rgba(0,0,0,.15)'; c.fill(); }
   for (const b of G.balls) if (b.rain && b.y < GROUND - 10) { ell(c, b.x, GROUND + 2, 16, 5); c.fillStyle = 'rgba(40,90,10,.35)'; c.fill(); }
-  for (const e of G.enemies) { if (e.kind === 'blob') drawBlob(c, e, G.t, (G.theme === 'swamp' || G.theme === 'sewer')); else if (e.kind === 'wave') drawWave(c, e, G.t); else if (e.kind === 'worm') drawWorm(c, e, G.t); else if (e.kind === 'king') drawSlimeKing(c, e, G.t); else drawBird(c, e, G.t); }
+  for (const e of G.enemies) { if (e.kind === 'blob') drawBlob(c, e, G.t, (G.theme === 'swamp' || G.theme === 'sewer')); else if (e.kind === 'wave') drawWave(c, e, G.t); else if (e.kind === 'worm') drawWorm(c, e, G.t); else if (e.kind === 'king') drawSlimeKing(c, e, G.t); else if (e.kind === 'bouncer') drawBouncer(c, e, G.t); else drawBird(c, e, G.t); }
   // health bars (v1.38): only once a monster has been hit
   for (const e of G.enemies) if (e.hp > 0 && e.hp < e.hp0 && !e.fall) drawHpBar(c, e.x, e.kind === 'king' ? e.y - 168 : e.kind === 'wave' ? GROUND - 100 * e.size - 16 : e.kind === 'worm' ? e.y - 74 : e.kind === 'bird' ? e.y - 42 : e.y - e.r * 1.6 - 24, e.hp / e.hp0, e.kind === 'king' ? 120 : 64);
   if (G.boss) drawBoss(c);
