@@ -2013,23 +2013,37 @@ function hydrantBody(c, x, body, trim, lw) {
   rrect(c, x - 18, y - 6, 36, 6, 2); paint(c, trim, lw ? lw * 0.67 : 2);
 }
 function drawTower(c, s, t) {
+  // v1.57: a red hydrant under a see-through coat of slime; stomped, it shrinks to regular size while the slime fades
   const tw = s.tower, k = tw.off ? Math.min(1, (tw.sh || 0) / TOWER_SHRINK) : 0, e = k * k * (3 - 2 * k), cx = s.x + s.w / 2;
   const wob = tw.off ? Math.sin(k * 18) * 0.06 * (1 - k) : 0; // wobbles as it shrinks
-  const sx = (s.w / 44) * (1 - e) + e + wob, sy = ((s.h + 6) / 61) * (1 - e) + e - wob;
-  const mixC = (a, b) => `rgb(${[0, 1, 2].map(n => Math.round(a[n] + (b[n] - a[n]) * e)).join(',')})`;
-  c.save(); c.translate(cx, GROUND); c.scale(sx, sy); c.translate(-cx, -GROUND);
-  hydrantBody(c, cx, mixC([127, 170, 60], [232, 68, 58]), mixC([86, 122, 40], [192, 48, 42]), 3 / ((sx + sy) / 2));
-  c.restore();
-  if (tw.off) return;
-  // side nozzles at kid height swell before a shot
-  const by = GROUND - 55, pulse = tw.charge > 0 ? 1 + tw.charge * 0.35 : 1;
-  for (const d of [-1, 1]) { rrect(c, d < 0 ? s.x - 10 : s.x + s.w - 4, by - 12 * pulse, 14, 24 * pulse, 6); paint(c, '#567a28', 2.5); ell(c, d < 0 ? s.x - 10 : s.x + s.w + 10, by, 4, 9 * pulse); c.fillStyle = '#9fe03a'; c.fill(); }
-  // sick face: droopy eyes, wavy mouth, sweat drop, slime dripping from the cap
-  const fy = s.y + s.h * 0.42;
-  for (const d of [-1, 1]) { ell(c, cx + d * 12, fy, 7, 6); paint(c, '#f4f7d8', 2); circ(c, cx + d * 12, fy + 2, 3); c.fillStyle = OUT; c.fill(); line(c, cx + d * 5, fy - 7, cx + d * 19, fy - 10, OUT, 3); }
-  c.beginPath(); for (let q = 0; q <= 6; q++) { const mx = cx - 12 + q * 4, my = fy + 16 + (q % 2 ? -3 : 3); q ? c.lineTo(mx, my) : c.moveTo(mx, my); } c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
-  ell(c, cx + 24, fy - 6 + Math.sin(t * 2) * 2, 3, 5); c.fillStyle = '#bfe9ff'; c.fill();
-  for (let q = 0; q < 3; q++) { const dx = cx - 16 + q * 16, dl = 6 + Math.sin(t * 3 + q * 2) * 4; ell(c, dx, s.y + 12 + dl / 2, 4, dl / 2 + 3); c.fillStyle = '#9fe03a'; c.fill(); }
+  const sx = (s.w / 44) * (1 - e) + e + wob, sy = ((s.h + 6) / 61) * (1 - e) + e - wob, lw = 3 / ((sx + sy) / 2), G = GROUND;
+  const inHydrant = f => { c.save(); c.translate(cx, G); c.scale(sx, sy); c.translate(-cx, -G); f(); c.restore(); };
+  inHydrant(() => hydrantBody(c, cx, '#e8443a', '#c0302a', lw));
+  if (!tw.off) {
+    // side nozzles at kid height swell before a shot
+    const by = G - 55, pulse = tw.charge > 0 ? 1 + tw.charge * 0.35 : 1;
+    for (const d of [-1, 1]) { rrect(c, d < 0 ? s.x - 10 : s.x + s.w - 4, by - 12 * pulse, 14, 24 * pulse, 6); paint(c, '#c0302a', 2.5); ell(c, d < 0 ? s.x - 10 : s.x + s.w + 10, by, 4, 9 * pulse); c.fillStyle = '#9fe03a'; c.fill(); }
+    // sick face: droopy eyes, wavy mouth, sweat drop
+    const fy = s.y + s.h * 0.42;
+    for (const d of [-1, 1]) { ell(c, cx + d * 12, fy, 7, 6); paint(c, '#f4f7d8', 2); circ(c, cx + d * 12, fy + 2, 3); c.fillStyle = OUT; c.fill(); line(c, cx + d * 5, fy - 7, cx + d * 19, fy - 10, OUT, 3); }
+    c.beginPath(); for (let q = 0; q <= 6; q++) { const mx = cx - 12 + q * 4, my = fy + 16 + (q % 2 ? -3 : 3); q ? c.lineTo(mx, my) : c.moveTo(mx, my); } c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
+    ell(c, cx + 24, fy - 6 + Math.sin(t * 2) * 2, 3, 5); c.fillStyle = '#bfe9ff'; c.fill();
+  }
+  // the slime coat over everything (see-through, wobbling), fading out while it shrinks
+  if (e >= 1) return;
+  c.globalAlpha = 1 - e;
+  inHydrant(() => {
+    const w = Math.sin(t * 3) * 1.5;
+    c.beginPath(); c.moveTo(cx - 27, G);
+    c.quadraticCurveTo(cx - 30 + w, G - 22, cx - 27, G - 36); c.quadraticCurveTo(cx - 25, G - 48, cx - 18, G - 56);
+    c.bezierCurveTo(cx - 14, G - 72 - w, cx + 14, G - 72 + w, cx + 18, G - 56);
+    c.quadraticCurveTo(cx + 25, G - 48, cx + 27, G - 36); c.quadraticCurveTo(cx + 30 - w, G - 22, cx + 27, G);
+    for (let q = 0; q < 6; q++) c.quadraticCurveTo(cx + 27 - (q + 0.5) * 9, G + 3, cx + 27 - (q + 1) * 9, G);
+    c.closePath(); slimeFill(c, 'rgba(150,220,45,.4)', lw);
+    ell(c, cx - 10, G - 60, 6, 3, -0.4); c.fillStyle = 'rgba(255,255,255,.5)'; c.fill();
+    for (let q = 0; q < 4; q++) { const dx = cx - 24 + q * 16, dl = 3 + Math.sin(t * 3 + q * 2) * 2; ell(c, dx, G - 30 + dl, 2.4, dl + 2); c.fillStyle = GLOB_SLIME.fill; c.fill(); } // drips off the collar
+  });
+  c.globalAlpha = 1;
 }
 // see-through slime look (v1.54 for hydrant globs, v1.55 for every slime shot): colors for slime and for mud
 const GLOB_SLIME = { fill: 'rgba(150,215,45,.6)', line: 'rgba(60,100,20,.75)', core: 'rgba(110,170,30,.45)', drip: 'rgba(140,200,50,.4)' };
