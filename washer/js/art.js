@@ -1706,8 +1706,8 @@ function drawBouncer(c, e, t) {
   const st = Math.min(0.14, Math.abs(e.vy) / BOUNCE_V * 0.14) * (1 - k), sx = 1 + 0.4 * k - st * 0.6, sy = 1 - 0.4 * k + st;
   c.save(); c.translate(e.x, e.y); c.scale(sx, sy);
   circ(c, 0, -r, r);
-  const g = c.createRadialGradient(-r * 0.3, -r * 1.4, r * 0.2, 0, -r, r); g.addColorStop(0, e.flash > 0 ? '#e4f7c6' : '#c6ef7a'); g.addColorStop(1, '#5a8f1e');
-  paint(c, g, 3);
+  const g = c.createRadialGradient(-r * 0.3, -r * 1.4, r * 0.2, 0, -r, r); g.addColorStop(0, e.flash > 0 ? 'rgba(228,247,198,.7)' : 'rgba(198,239,122,.6)'); g.addColorStop(1, 'rgba(90,143,30,.65)');
+  slimeFill(c, g); // see-through (v1.56)
   c.fillStyle = 'rgba(255,255,255,.6)'; ell(c, -r * 0.4, -r * 1.5, r * 0.22, r * 0.14, -0.5); c.fill();
   const dy = e.vy < 0 ? -2 : 2; // eyes look where it's going
   ell(c, -r * 0.42, -r * 1.05, r * 0.24, r * 0.3); paint(c, '#fff', 2); ell(c, r * 0.02, -r * 1.05, r * 0.24, r * 0.3); paint(c, '#fff', 2);
@@ -1728,7 +1728,7 @@ function drawBlob(c, e, t, swamp) {
   c.beginPath(); c.moveTo(-r * 1.15, 0);
   c.bezierCurveTo(-r * 1.2, -r * (1.5 - sq), r * 1.2, -r * (1.5 - sq), r * 1.15, 0);
   for (let i = 0; i < 5; i++) c.quadraticCurveTo(r * 1.15 - (i + 0.5) * r * 0.46, 6 + (i % 2) * 4, r * 1.15 - (i + 1) * r * 0.46, 0);
-  c.closePath(); paint(c, e.flash > 0 ? '#c9a07a' : (swamp ? '#5f8a26' : '#7b5431'));
+  c.closePath(); if (swamp) slimeFill(c, e.flash > 0 ? 'rgba(170,220,110,.65)' : 'rgba(110,165,40,.6)'); else paint(c, e.flash > 0 ? '#c9a07a' : '#7b5431'); // slime blobs see-through (v1.56)
   c.fillStyle = 'rgba(255,255,255,.25)'; ell(c, -r * 0.4, -r * 0.9, r * 0.25, r * 0.15, -0.5); c.fill();
   const lx = e.dir * r * 0.15;
   ell(c, lx - r * 0.35, -r * 0.65, r * 0.22, r * 0.28); paint(c, '#fff', 2); ell(c, lx + r * 0.35, -r * 0.65, r * 0.22, r * 0.28); paint(c, '#fff', 2);
@@ -2033,6 +2033,8 @@ function drawTower(c, s, t) {
 }
 // see-through slime look (v1.54 for hydrant globs, v1.55 for every slime shot): colors for slime and for mud
 const GLOB_SLIME = { fill: 'rgba(150,215,45,.6)', line: 'rgba(60,100,20,.75)', core: 'rgba(110,170,30,.45)', drip: 'rgba(140,200,50,.4)' };
+// fill + stroke the current path as see-through slime (v1.56: slime monsters)
+function slimeFill(c, fill, lw = 3) { c.fillStyle = fill; c.fill(); c.lineWidth = lw; c.strokeStyle = GLOB_SLIME.line; c.stroke(); }
 const GLOB_MUD = { fill: 'rgba(150,100,55,.62)', line: 'rgba(80,50,25,.8)', core: 'rgba(110,70,35,.45)', drip: 'rgba(140,95,50,.4)' };
 // an irregular, see-through blob that wobbles and stretches along its flight (hydrant globs, monster shots, boss throws)
 function drawSlimeGlob(c, b, t, col = GLOB_SLIME) {
@@ -2159,7 +2161,7 @@ function drawWorm(c, e, t) {
   if (e.flash > 0) c.globalAlpha = 0.75;
   for (let k = 4; k >= 0; k--) {
     const bx = -k * 15, hump = Math.max(0, Math.sin(e.t * 5 - k * 0.9)) * 8, by = -12 - hump - (k === 0 ? rear * 30 : k === 1 ? rear * 14 : 0);
-    circ(c, bx, by, k === 0 ? 15 : 13 - k); paint(c, k % 2 ? '#7cc23a' : '#8fd448', 3);
+    circ(c, bx, by, k === 0 ? 15 : 13 - k); slimeFill(c, k % 2 ? 'rgba(124,194,58,.6)' : 'rgba(143,212,72,.6)'); // see-through (v1.56)
     if (k > 0) { c.globalAlpha = 0.5; circ(c, bx - 3, by - 5, 3); c.fillStyle = '#d8ff9a'; c.fill(); c.globalAlpha = e.flash > 0 ? 0.75 : 1; }
   }
   const hy = -12 - Math.max(0, Math.sin(e.t * 5)) * 8 - rear * 30;
@@ -2397,7 +2399,7 @@ function drawHpBar(c, x, y, f, w, max = 100) {
 function drawSlimeKing(c, e, t) {
   const sw = e.wind > 0 ? Math.sin((0.6 - e.wind) / 0.6 * Math.PI) : 0;
   const r = e.r * (1 + sw * 0.12), H = 132 * (1 + sw * 0.1 - Math.sin(t * 3) * 0.03), wob = Math.sin(t * 4) * 4;
-  const body = e.flash > 0 ? '#a8e27a' : '#5fae2a', dark = '#3f7d1a';
+  const body = e.flash > 0 ? 'rgba(168,226,122,.7)' : 'rgba(95,174,42,.6)', dark = 'rgba(63,125,26,.7)'; // see-through (v1.56)
   c.save(); c.translate(e.x, e.y + 2);
   ell(c, 0, 0, r * 1.25, 9); c.fillStyle = 'rgba(30,70,10,.35)'; c.fill();
   // body
@@ -2405,13 +2407,13 @@ function drawSlimeKing(c, e, t) {
   c.bezierCurveTo(-r * 1.3 + wob, -H * 0.9, -r * 0.5, -H * 1.05, 0, -H);
   c.bezierCurveTo(r * 0.5, -H * 1.05, r * 1.3 - wob, -H * 0.9, r * 1.2, 0);
   for (let i = 0; i < 6; i++) c.quadraticCurveTo(r * 1.2 - (i + 0.5) * r * 0.4, 8 + (i % 2) * 5, r * 1.2 - (i + 1) * r * 0.4, 0);
-  c.closePath(); paint(c, body, 3.5);
+  c.closePath(); slimeFill(c, body, 3.5);
   if (sw > 0) { c.globalAlpha = sw * 0.45; c.fillStyle = '#d7ff6a'; c.fill(); c.globalAlpha = 1; }
   // shine and bubbles
   ell(c, -r * 0.5, -H * 0.72, r * 0.18, H * 0.1, -0.5); c.fillStyle = 'rgba(255,255,255,.45)'; c.fill();
   for (let i = 0; i < 4; i++) { circ(c, Math.sin(i * 2.1 + t * 0.7) * r * 0.7, -H * (0.2 + ((i * 0.23 + t * 0.15) % 0.6)), 4 + i % 2 * 3); c.fillStyle = 'rgba(190,240,140,.55)'; c.fill(); }
   // drips
-  for (let i = 0; i < 3; i++) { const dx = (i - 1) * r * 0.75, d = 8 + ((t * 0.8 + i * 0.37) % 1) * 14; ell(c, dx, d * 0.5, 6, d * 0.5 + 3); paint(c, dark, 2); }
+  for (let i = 0; i < 3; i++) { const dx = (i - 1) * r * 0.75, d = 8 + ((t * 0.8 + i * 0.37) % 1) * 14; ell(c, dx, d * 0.5, 6, d * 0.5 + 3); slimeFill(c, dark, 2); }
   // eyes look at the kid
   const lx = e.face * 6;
   for (const s of [-1, 1]) {
