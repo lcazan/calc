@@ -142,8 +142,12 @@ function newPlayer(x) {
     tank: tankMax(), gy: GROUND, on: null, spraying: false, hitting: false, aimA: 0.35, blinkT: 2.5, blink: 0, lock: false, sputT: 0, glugT: 0, lowSaid: false };
 }
 function newBlob(x, range) { return { kind: 'blob', x, y: GROUND, minX: x - range, maxX: x + range, dir: -1, ...mhp(100), r: 26, hop: Math.random() * 3, flash: 0, spd: 45, shootT: 2 + Math.random() * 2 }; }
+// sick hydrant (slime tower) solid; cured, it becomes a red hydrant at its middle (updTowers)
+function addTower(x, w, h) { G.solids.push({ kind: 'tower', x, y: GROUND - h, w, h, tower: { off: false, t: 1.5 + Math.random() * 1.5, charge: 0 } }); }
+// every hydrant starts as a sick one (v1.53, owner): a tower centered where the hydrant goes, 80-110 tall
+function sickHydrant(x) { addTower(x - 35, 70, 80 + Math.round(Math.random() * 30)); }
 function startLevel(L, idx, demo) {
-  G = { L, idx, demo: !!demo, theme: L.theme, t: 0, objs: [], plats: [], solids: [], hydrants: [], enemies: [], balls: [], wballs: [], drops: [], coins: [], parts: [], texts: [], puddles: [],
+  G = { L, idx, demo: !!demo, theme: L.theme, t: 0, objs: [], plats: [], solids: [], hydrants: [], enemies: [], balls: [], drops: [], coins: [], parts: [], texts: [], puddles: [],
     cam: { x: 0, y: 0, shake: 0 }, aim: { x: 0, y: 0 }, tgt: null, retarget: 0, lvlCoins: 0, cleaned: 0,
     wall: L.wall ? { x: L.wall, open: false, melt: 0 } : null, finish: L.finish || 0, boss: null, arena: null,
     done: false, respawnT: 0, checkpoint: 120, nagT: 3, kidSay: null, demoT: 0, paused: false, waveT: 12, bounceT: 15 };
@@ -162,8 +166,8 @@ function startLevel(L, idx, demo) {
   G.pipes = (L.pipes || []).map(x => ({ x, w: 90, h: 120, open: true, hp: 1.6, spawnT: 1.5, n: 0, ang: 0, turnT: 0 }));
   for (const pp of G.pipes) G.solids.push({ kind: 'pipe', x: pp.x, y: GROUND - pp.h, w: pp.w, h: pp.h, pipe: pp });
   G.blobT = 6;
-  for (const [x, w, h] of (L.towers || [])) G.solids.push({ kind: 'tower', x, y: GROUND - h, w, h, tower: { off: false, t: 1.5 + Math.random() * 1.5, charge: 0 } });
-  G.hydrants = (L.hydrants || []).map(x => ({ x, active: false }));
+  for (const [x, w, h] of (L.towers || [])) addTower(x, w, h);
+  G.hydrants = []; for (const x of (L.hydrants || [])) sickHydrant(x); // every hydrant starts sick (v1.53)
   for (const [x, range, inf] of (L.blobs || [])) { const e = newBlob(x, range); if (inf) { e.inf = true; Object.assign(e, mhp(60)); e.shootT = 2 + Math.random() * 5; } G.enemies.push(e); }
   for (const px of (L.puddles || [])) { const o = makeObj('puddle', px - 43, GROUND + 2, 0, L.dirt, seed++); o.reward = 1; G.objs.push(o); }
   G.belts = (L.belts || []).map(([x, w, ev]) => ({ x, w, ev, t: 1, off: 0 }));
@@ -181,7 +185,7 @@ function startLevel(L, idx, demo) {
   G.total = G.objs.filter(o => o.count && o.grid).length + G.birdsReq + G.pipes.length;
   if (L.boss) G.arena = { x: L.boss.x, fight: L.boss.fight, started: false, L: 0 };
   G.p = newPlayer(L.startX || 120);
-  In.left = In.right = In.jump = In.spray = In.jp = In.bp = false;
+  In.left = In.right = In.jump = In.spray = In.jp = false;
   G.aim.x = G.p.x + 150; G.aim.y = GROUND - 60;
   G.cam.x = clamp(G.p.x - view.W * 0.4, 0, Math.max(0, L.len - view.W));
   hudReset();
@@ -217,7 +221,6 @@ function update(dt) {
   updZones(dt);
   updPlayer(dt);
   updSpray(dt);
-  updWBalls(dt);
   updDrops(dt);
   updStorm(dt);
   updEnemies(dt);
@@ -415,7 +418,7 @@ function updPlayer(dt) {
     if (before > 0.7 && G.respawnT <= 0.7) {
       if (G.under) { const up = G.under.surf; refundHeart(); up.p = P; up.respawnT = G.respawnT; G = up; hudReset(); }
       if (G.truck) G.truck.on = false;
-      P.inHole = null; P.x = G.arena && G.arena.started ? G.arena.L + 90 : G.checkpoint; P.y = GROUND; P.gy = GROUND; P.on = null; P.vx = P.vy = 0; P.tank = tankMax(); P.hearts = maxHearts(); P.inv = 2; G.balls.length = 0;
+      P.inHole = null; P.x = G.arena && G.arena.started ? G.arena.L + ARENA_START : G.checkpoint; P.y = GROUND; P.gy = GROUND; P.on = null; P.vx = P.vy = 0; P.tank = tankMax(); P.hearts = maxHearts(); P.inv = 2; G.balls.length = 0;
       G.cam.x = clamp(P.x - view.W * 0.4, 0, Math.max(0, G.L.len - view.W)); if (G.arena && G.arena.started) G.cam.x = G.arena.L;
     }
     if (G.respawnT <= 0) P.lock = false;
@@ -450,7 +453,8 @@ function updPlayer(dt) {
     // jet boots (v1.36): holding jump while falling hovers for JET_TIME; refilled on landing
     if (P.ground) P.jet = JET_TIME + JET_UP * (SAVE.up.jetlv || 0);
     else if (SAVE.up.boots && ctl && In.jump && P.vy > 0 && P.jet > 0) {
-      P.jet -= dt; P.vy = Math.min(P.vy, 40 / (1 + (SAVE.up.jetlv || 0))); // each jet power level also sinks slower, so the extra seconds are really spent up high
+      P.jet -= dt; P.vy = Math.min(P.vy, 40 / (1 + (SAVE.up.jetlv || 0))); P.gy = P.y; // a fall counts from where the jet last slowed him (v1.53)
+      // each jet power level also sinks slower, so the extra seconds are really spent up high
       if (Math.random() < dt * 30) part(P.x + (Math.random() - 0.5) * 16, P.y, (Math.random() - 0.5) * 60, 240, 0.35, 3 + Math.random() * 3, sprayRainbow() ? rainbow(G.t) : '#bfe9ff', 'c');
     }
   }
@@ -677,30 +681,7 @@ function washObj(o, x, y, r, amt) {
   }
   return g;
 }
-// water balloon launcher (v1.36): the balloon button throws a balloon in an arc; it bursts on the first dirty thing,
-// monster or floor it hits and washes a big round spot. Uses BALLOON_WATER from the tank (free on the fire hose or truck).
-function throwBalloon() {
-  const P = G.p; In.bp = false;
-  if (!SAVE.up.balloon || G.demo || P.lock || P.swim || G.respawnT > 0 || P.balloonT > 0) return;
-  const free = (G.truck && G.truck.on) || G.hose;
-  if (!free && P.tank < BALLOON_WATER) { Sfx.sputter(); hintOnce('water', 'Out of water! Go back to a red hydrant!'); return; }
-  if (!free) P.tank -= BALLOON_WATER;
-  P.balloonT = BALLOON_CD;
-  G.wballs.push({ x: P.x + P.face * 20, y: P.y - 60, vx: P.face * 560 + P.vx * 0.5, vy: -480, t: 0 });
-  Sfx.throw();
-}
-function updWBalls(dt) {
-  const P = G.p; P.balloonT = Math.max(0, (P.balloonT || 0) - dt);
-  if (In.bp) throwBalloon();
-  const objs = G.boss && G.boss.st === 'fight' ? G.objs.concat([G.boss.o]) : G.objs;
-  for (const b of G.wballs) {
-    const py = b.y; b.t += dt; b.vy += 1400 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    if (wetHit(b, py, objs, 14)) { b.dead = true; burstBalloon(b.x, Math.min(b.y, GROUND - 4), objs); }
-    else if (b.t > 4) b.dead = true;
-  }
-  G.wballs = G.wballs.filter(b => !b.dead);
-}
-// does a flying water balloon or shower drop (b, at py last frame) land on the floor or a platform/solid top (an unfinished object (balloons only: drops get no objs), a monster or a slime ball?
+// does a falling shower drop (b, at py last frame) land on the floor or a platform/solid top (an unfinished object when objs are given), a monster or a slime ball?
 function wetHit(b, py, objs, rad) {
   const onTop = s => b.vy > 0 && py <= s.y && b.y >= s.y && b.x > s.x && b.x < s.x + s.w;
   return b.y >= GROUND - 4 || G.plats.some(onTop) || G.solids.some(onTop)
@@ -743,13 +724,6 @@ function dropHit(d) {
   if (got) G.dropHitT = 0.2;
   if (Math.random() < 0.5) part(x, y, (Math.random() - 0.5) * 120, -60 - Math.random() * 120, 0.3, 1.5 + Math.random() * 2, sprayRainbow() ? rainbow(G.t + Math.random()) : '#d6f1ff', 'c');
   if (y >= GROUND - 6 && !holeAt(x, -20) && !lakeCol(x, -20)) { G.soapG[Math.floor(x / SOAP_CELL)] = SUDS_PTS; if (Math.random() < 0.25) bubbles(x, y - 6, 1); }
-}
-function burstBalloon(x, y, objs) {
-  Sfx.splat(); splash(x, y, sprayRainbow() ? rainbow(G.t) : '#9fdcff', 26); part(x, y, 0, -20, 0.5, BALLOON_R * 0.7, 'rgba(255,255,255,.6)', 'm', 0);
-  for (const o of objs) if (!(G.boss && o === G.boss.o)) washObj(o, x, y, BALLOON_R, 0.9);
-  bossHit(x, y, BALLOON_R, 1.2 * sprayDps());
-  for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - e.r * 0.7 - y) < e.r + BALLOON_R) { e.hp -= 1.2 * sprayDps(); e.flash = 0.1; }
-  for (const s of G.balls) if (Math.hypot(s.x - x, s.y - y) < s.r + BALLOON_R) s.hp -= 3;
 }
 // storm machine (v1.37): the Storm button on the left edge starts a thunderstorm around the kid, using one refill
 function startStorm() {
@@ -1183,8 +1157,7 @@ function updProgress(dt) {
   if (G.solids.some(s => s.tog && Math.abs(s.x - P.x) < 300)) hintOnce('lift', 'A lift block! Stand on it and it takes you up!');
   if (G.truck && !G.truck.on && Math.abs(G.truck.x - P.x) < 500) hintOnce('truck', 'A fire truck! Walk up to it to hop in!');
   if (SAVE.up.boots && !G.p.ground && !G.p.swim) hintOnce('boots', 'Jet boots! Keep holding jump in the air to float!');
-  if (SAVE.up.balloon) hintOnce('balloon', 'Tap the pink balloon button to throw a water balloon!');
-  if (SAVE.up.storm && SAVE.storms && !G.storm && ((G.L.infest || []).some(([a]) => Math.abs(a - P.x) < 400) || (G.boss && G.boss.st === 'fight'))) hintOnce('storm', 'So many monsters! Tap the storm button to make a thunderstorm!');
+  if (STORM_ON && SAVE.up.storm && SAVE.storms && !G.storm && ((G.L.infest || []).some(([a]) => Math.abs(a - P.x) < 400) || (G.boss && G.boss.st === 'fight'))) hintOnce('storm', 'So many monsters! Tap the storm button to make a thunderstorm!');
   if (!G.truck && !SAVE.up.hose && (G.L.infest || []).some(([a]) => Math.abs(a - P.x) < 400)) hintOnce('infest', 'So many monsters! A fire hose from the shop would help. It hooks onto red hydrants!');
   if (G.arena && !G.arena.started && P.x > G.arena.x + 120) startBoss();
   if (!G.arena && G.finish && w && w.open && P.x > G.finish - 20) {
@@ -1232,13 +1205,14 @@ function bossHit(x, y, r, dmg) {
   if (1 - o.rem < B.target * (1 - B.hp / B.hp0)) washObj(o, x, y, r, 1);
   return 0.01;
 }
+const ARENA_START = 140; // respawn spot in the boss arena, right of its (sick) hydrant
 function startBoss() {
   const A = G.arena; A.started = true;
   A.L = Math.max(0, G.L.len - view.W);
   const o = makeObj('boss', 0, GROUND, 0, 'slime', 999 + A.fight);
   G.boss = { o, x: G.L.len - 260, y: -260, vx: 0, vy: 0, face: -1, st: 'enter', t: 0, throwT: 2.5, jumpT: 6, blobT: 8, mood: 'angry', moodT: 0,
     say: '', sayT: 0, hitT: 0, waveT: 3, sprayedT: 0, atkT: 5, spinT: 0, ...mhp(BOSS_PTS), ground: false, clean: 0, target: bossTarget(A.fight), diff: bossDiff(A.fight), blinkT: 3, blink: 0, tx: 0 };
-  G.checkpoint = A.L + 90; G.hydrants.push({ x: A.L + 60, active: true });
+  G.checkpoint = A.L + ARENA_START; sickHydrant(A.L + 60);
   Sfx.music('boss');
 }
 function bossAttack(b, kind, L, R) {
@@ -1424,7 +1398,6 @@ function render() {
   if (G.lakes.length) drawLakesFront(c, G.lakes, G.tunnels, G.t, G.theme);
   drawStream(c);
   if (G.storm) drawStorm(c, G.storm, VIEW_OY + G.cam.y, G.t);
-  for (const b of G.wballs) drawWaterBalloon(c, b, sprayRainbow() ? rainbow(G.t) : '#5ab8ff');
   drawParts(c);
   for (const t of G.texts) { c.globalAlpha = Math.min(1, t.life * 1.5); outlinedText(c, t.s, t.x, t.y, t.size, t.col); c.globalAlpha = 1; }
   if (G.kidSay) bubble(c, G.p.x, G.p.y - 120, G.kidSay.s, false);
@@ -1583,6 +1556,5 @@ function hud() {
   hudSet('progFill', 'p', Math.round(prog * 200), (el, v) => { el.style.width = (v / 2) + '%'; });
   G = G0;
   hudSet('progTxt', 'pl', label, (el, v) => { el.textContent = v === 'boss' ? 'Sir Sludgington' : v; document.getElementById('prog').classList.toggle('boss', v === 'boss'); });
-  hudSet('bBalloon', 'b', SAVE.up.balloon ? (P.balloonT > 0 ? 'w' : 'r') : '', (el, v) => { el.classList.toggle('hidden', !v); el.classList.toggle('wait', v === 'w'); });
   hudSet('tools', 'n', [SAVE.up.hose, SAVE.up.storm, SAVE.storms, !!G.storm, SAVE.up.soap, SAVE.shw].join(), UI.drawTools);
 }

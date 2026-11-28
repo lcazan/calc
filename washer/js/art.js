@@ -2282,12 +2282,6 @@ function drawStorm(c, S, top, t) {
   if (S.flash > 0.1) { const pts = [S.boltX, top + 40]; let x = S.boltX; for (let y = top + 40; y < GROUND; y += 40) { x += (Math.random() - 0.5) * 50; pts.push(x, Math.min(y + 40, GROUND)); }
     for (const [col, lw] of [['rgba(255,255,200,.5)', 12], ['#fff', 4]]) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); } }
 }
-// water balloon in flight (v1.36), wobbling as it spins
-function drawWaterBalloon(c, b, col) {
-  c.save(); c.translate(b.x, b.y); c.rotate(b.t * 8); c.scale(1 + Math.sin(b.t * 20) * 0.08, 1 - Math.sin(b.t * 20) * 0.08);
-  ell(c, 0, 0, 13, 15); paint(c, col, 2.5); poly(c, [-3, 14, 3, 14, 0, 19]); paint(c, col, 2);
-  ell(c, -4, -5, 3, 5); c.fillStyle = 'rgba(255,255,255,.7)'; c.fill(); c.restore();
-}
 // fire hose from a hydrant to the kid's washer, sagging on the ground
 function drawHose(c, x1, y1, P) {
   const x2 = P.x - P.face * 6, y2 = P.y - 36, mx = (x1 + x2) / 2, my = Math.min(GROUND + 4, Math.max(y1, y2) + 60);

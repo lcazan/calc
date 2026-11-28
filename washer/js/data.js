@@ -34,12 +34,12 @@ const HOSE_LEN = 450;
 // coins floating in rows (coin rows, tunnels) are worth 5 each (v1.43)
 const ROW_COIN = 5;
 // gadgets (v1.36): jet boots hover, water balloons, rainbow water (looks only)
-const BOOTS_COST = 150, BALLOON_COST = 120, RAINBOW_COST = 60, SHOWER_COST = 100; // SHOWER_COST: only for refunding the old separate shower head (v1.49)
+const BOOTS_COST = 150, RAINBOW_COST = 60, SHOWER_COST = 100, BALLOON_COST = 120; // SHOWER_COST, BALLOON_COST: only for refunding removed items (v1.49, v1.53)
 const JET_TIME = 1.2, JET_UP = 2, JET_UP_COST = [120, 200, 300]; // seconds of hover per jump; +2 s per jet boots power upgrade (3, v1.48)
 // storm machine (v1.37): each refill is one thunderstorm, here and now, washing monsters (and Sir Sludgington) in its area
 const STORM_COST = 250, STORM_REFILL_COST = 40, STORM_MAX = 9;  // the machine comes with 1 storm; refills up to STORM_MAX
+const STORM_ON = false; // storm machine hidden (v1.53, owner may bring it back): no shop rows, no tool button, no hint; set true to restore
 const STORM_TIME = 8, STORM_W = 600, STORM_POW = 1.6; // seconds, half-width of the rain, monster (and boss) damage/s
-const BALLOON_CD = 1, BALLOON_WATER = 8, BALLOON_R = 90;        // wait between throws, tank water per balloon, splash radius
 const HATS = { none: 0, cap: 15, helmet: 25, cowboy: 30, pirate: 40, wizard: 45, propeller: 60, crown: 80 };
 const HAT_NAMES = { none: 'No hat', cap: 'Cap', helmet: 'Fire helmet', cowboy: 'Cowboy hat', pirate: 'Pirate hat', wizard: 'Wizard hat', propeller: 'Propeller hat', crown: 'Crown' };
 const WCOLORS = { yellow: ['#ffc928', 0], red: ['#ef4a3c', 10], blue: ['#3a8cf0', 10], green: ['#43c46b', 10], purple: ['#9b5de5', 15], pink: ['#ff7eb6', 15] };
@@ -316,8 +316,8 @@ function buildLevel(i, seed) {
   // infested stretches: dozens of slow-shooting monsters (flag 1)
   for (const [a, b, n] of L.infest) for (let j = 0; j < n; j++) L.blobs.push([Math.round(a + 40 + (b - a - 80) * (j + r()) / n), 50 + Math.round(r() * 50), 1]);
   if (i > 0) L.hydrants.unshift(60);
-  // a sick hydrant turns into the hydrant of its stretch once cured (v1.51): no regular hydrant within 350 of it.
-  // A plain one nearby is dropped; a needed one (start, tank sign, infested stretch) keeps its place and the sick one goes.
+  // no two (sick) hydrants within 350 (v1.51; every hydrant starts sick since v1.53): a plain hydrant next to a slime tower is
+  // dropped; a needed one (start, tank sign, infested stretch) keeps its place and the tower goes.
   for (const t of L.towers.slice()) {
     const near = L.hydrants.filter(h => Math.abs(h - (t[0] + t[1] / 2)) < 350);
     if (near.some(h => !plainH.has(h))) L.towers.splice(L.towers.indexOf(t), 1);

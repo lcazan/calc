@@ -19,9 +19,12 @@ function loadSave() {
   if (!isFinite(d.coins)) d.coins = 0;
   // v1.49: the shower head is now part of Soap; a shower head bought without Soap is refunded once
   if (d.up.shower && !d.up.soap) { d.coins += SHOWER_COST; d.up.shower = false; }
+  // v1.53: water balloons were taken out of the game; a bought one is refunded once
+  if (d.up.balloon) { d.coins += BALLOON_COST; d.up.balloon = false; }
   return d;
 }
 let SAVE = loadSave();
+persist(); // store one-time fixes from loadSave (refunds) right away, so a reload can't repeat them (v1.53)
 function persist() { const j = JSON.stringify(SAVE); try { localStorage.setItem(SAVE_KEY, j); } catch (e) { } try { localStorage.setItem(SAVE_KEY + '-backup', j); } catch (e) { } }
 // ask the browser not to clear the game's storage when space runs low
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
@@ -182,15 +185,17 @@ const UI = (() => {
     item(g, iconCanvas(44, hoseIcon), 'Fire hose', 'Hooks onto red hydrants: sprays far and strong', SAVE.up.hose ? 'using' : 'buy', HOSE_COST, () => { SAVE.up.hose = true; });
     item(g, iconCanvas(44, (c, s) => { hoseIcon(c, s); hoseIcon(c, s * 0.6); }), 'Long hose', SAVE.up.hose ? 'Twice as long: walk farther from the hydrant' : 'Buy the Fire hose first', SAVE.up.longhose ? 'using' : SAVE.up.hose ? 'buy' : 'locked', LONGHOSE_COST, () => { SAVE.up.longhose = true; });
     item(g, iconCanvas(44, (c, s) => { hoseIcon(c, s); hoseIcon(c, s * 0.7); hoseIcon(c, s * 0.45); }), 'Giant hose', SAVE.up.longhose ? '4 times as long: walk really far from the hydrant' : 'Buy the Long hose first', SAVE.up.hugehose ? 'using' : SAVE.up.longhose ? 'buy' : 'locked', HUGEHOSE_COST, () => { SAVE.up.hugehose = true; });
-    item(g, iconCanvas(44, stormIcon), 'Storm machine', 'Tap it in a level: a thunderstorm washes away monsters', SAVE.up.storm ? 'using' : 'buy', STORM_COST, () => { SAVE.up.storm = true; SAVE.storms = Math.max(1, SAVE.storms || 0); });
-    item(g, iconCanvas(44, stormIcon), 'Storm refill', SAVE.up.storm ? `One more storm (have ${SAVE.storms || 0})` : 'Buy the Storm machine first', !SAVE.up.storm ? 'locked' : (SAVE.storms || 0) >= STORM_MAX ? 'max' : 'buy', STORM_REFILL_COST, () => { SAVE.storms = (SAVE.storms || 0) + 1; });
+    if (STORM_ON) {
+      item(g, iconCanvas(44, stormIcon), 'Storm machine', 'Tap it in a level: a thunderstorm washes away monsters', SAVE.up.storm ? 'using' : 'buy', STORM_COST, () => { SAVE.up.storm = true; SAVE.storms = Math.max(1, SAVE.storms || 0); });
+      item(g, iconCanvas(44, stormIcon), 'Storm refill', SAVE.up.storm ? `One more storm (have ${SAVE.storms || 0})` : 'Buy the Storm machine first', !SAVE.up.storm ? 'locked' : (SAVE.storms || 0) >= STORM_MAX ? 'max' : 'buy', STORM_REFILL_COST, () => { SAVE.storms = (SAVE.storms || 0) + 1; });
+    }
     const soapOk = pl >= PRESSURE.length - 1;
     item(g, iconCanvas(44, soapIcon), 'Soap + shower head', SAVE.up.soap ? 'Tap the shower button on the left to sprinkle suds' : soapOk ? 'Sprinkle soapy suds: monsters slip, washed things stay clean' : 'Max out Pressure first', SAVE.up.soap ? 'using' : soapOk ? 'buy' : 'locked', SOAP_COST, () => { SAVE.up.soap = true; SAVE.shw = true; });
     g = sec('Gadgets');
-    item(g, iconCanvas(44, bootsIcon), 'Jet boots', 'Hold jump in the air to float', SAVE.up.boots ? 'using' : 'buy', BOOTS_COST, () => { SAVE.up.boots = true; });
-    const jl = SAVE.up.jetlv || 0;
-    item(g, iconCanvas(44, bootsIcon), 'Jet power', SAVE.up.boots ? `Float ${JET_TIME + JET_UP * jl} s in the air ${pips(jl, 4)}` : 'Buy the Jet boots first', !SAVE.up.boots ? 'locked' : jl >= 3 ? 'max' : 'buy', JET_UP_COST[Math.min(jl, 2)], () => { SAVE.up.jetlv = jl + 1; });
-    item(g, iconCanvas(44, balloonIcon), 'Water balloons', 'Throw balloons that splash a big spot clean', SAVE.up.balloon ? 'using' : 'buy', BALLOON_COST, () => { SAVE.up.balloon = true; });
+    // jet boots (v1.53: one row): buy the boots, then 3 power levels on the same row (more float time each)
+    const jl = SAVE.up.jetlv || 0, boots = SAVE.up.boots;
+    item(g, iconCanvas(44, bootsIcon), 'Jet boots', boots ? `Float ${JET_TIME + JET_UP * jl} s in the air ${pips(jl, 4)}` : 'Hold jump in the air to float',
+      boots && jl >= 3 ? 'max' : 'buy', boots ? JET_UP_COST[jl] : BOOTS_COST, () => { if (SAVE.up.boots) SAVE.up.jetlv = jl + 1; else SAVE.up.boots = true; });
     item(g, iconCanvas(44, rainbowIcon), 'Rainbow water', SAVE.up.rainbow ? 'Tap to turn it on or off' : 'Spray every color!', SAVE.rbw ? 'using' : SAVE.up.rainbow ? 'owned' : 'buy', RAINBOW_COST,
       () => { SAVE.up.rainbow = true; SAVE.rbw = true; }, () => { SAVE.rbw = true; }, () => { SAVE.rbw = false; });
     g = sec('Hats');
@@ -221,7 +226,6 @@ const UI = (() => {
     c.save(); c.translate(s * 0.5, s * 0.38); c.rotate(0.55); rrect(c, -s * 0.16, -s * 0.06, s * 0.32, s * 0.12, 4); paint(c, '#d8dde8', 2.5); c.restore();
     for (let k = 0; k < 7; k++) { const a = 0.35 + k * 0.17, d = s * (0.22 + (k % 3) * 0.1); circ(c, s * 0.55 + Math.cos(a) * d, s * 0.48 + Math.sin(a) * d, s * 0.035 + 1); c.fillStyle = '#3a8cf0'; c.fill(); }
   }
-  function balloonIcon(c, s) { drawWaterBalloon(c, { x: s * 0.5, y: s * 0.45, t: 0 }, '#5ab8ff'); }
   function rainbowIcon(c, s) { c.lineCap = 'round'; ['#ef4a3c', '#ffb627', '#ffd23f', '#43c46b', '#3a8cf0', '#9b5de5'].forEach((col, i) => { c.beginPath(); c.arc(s * 0.5, s * 0.72, s * (0.42 - i * 0.055), Math.PI, TAU); c.strokeStyle = col; c.lineWidth = s * 0.06; c.stroke(); }); }
   function stormIcon(c, s) { poly(c, [s * 0.52, s * 0.5, s * 0.38, s * 0.74, s * 0.5, s * 0.74, s * 0.42, s * 0.95, s * 0.66, s * 0.66, s * 0.54, s * 0.66, s * 0.62, s * 0.5]); paint(c, '#ffd23f', 2); for (const [x, y, r] of [[0.32, 0.38, 0.17], [0.55, 0.3, 0.22], [0.75, 0.42, 0.15]]) { circ(c, s * x, s * y, s * r); paint(c, '#6a7090', 2); } }
   function soapIcon(c, s) { rrect(c, s * 0.3, s * 0.35, s * 0.4, s * 0.55, 6); paint(c, '#ff9fc0', 2.5); rrect(c, s * 0.44, s * 0.18, s * 0.12, s * 0.18, 2); paint(c, '#fff', 2); line(c, s * 0.5, s * 0.2, s * 0.68, s * 0.2, OUT, 3); for (const [bx, by, r] of [[0.75, 0.25, 4], [0.85, 0.12, 3], [0.2, 0.2, 3]]) { circ(c, s * bx, s * by, r); paint(c, 'rgba(200,240,255,.6)', 1.5); } }
@@ -270,7 +274,7 @@ const UI = (() => {
       b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); tap(); }); el.appendChild(b);
     };
     if (SAVE.up.hose) tool(!G.storm, hoseIcon, null, () => { Sfx.click(); banner(G.storm ? 'Hose waits for the storm' : 'Fire hose: go to a red hydrant'); });
-    if (SAVE.up.storm) tool(!!G.storm, stormIcon, SAVE.storms || 0, startStorm);
+    if (STORM_ON && SAVE.up.storm) tool(!!G.storm, stormIcon, SAVE.storms || 0, startStorm);
     // shower head (v1.43): lit = drops instead of the straight stream
     if (SAVE.up.soap) tool(SAVE.shw, showerIcon, null, () => { Sfx.click(); SAVE.shw = !SAVE.shw; persist(); banner(SAVE.shw ? 'Soapy suds!' : 'Straight jet!'); });
   }
@@ -284,16 +288,16 @@ const UI = (() => {
   // ---------------- input
   function bindHold(id, key) {
     const el = $(id);
-    const down = e => { e.preventDefault(); Sfx.init(); In[key] = true; if (key === 'jump') In.jp = true; if (key === 'balloon') In.bp = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (x) { } };
+    const down = e => { e.preventDefault(); Sfx.init(); In[key] = true; if (key === 'jump') In.jp = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (x) { } };
     const up = () => { In[key] = false; el.classList.remove('on'); };
     el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
-  const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump', x: 'spray', X: 'spray', j: 'spray', J: 'spray', f: 'spray', F: 'spray', Shift: 'spray', b: 'balloon', B: 'balloon', e: 'balloon', E: 'balloon' };
+  const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump', x: 'spray', X: 'spray', j: 'spray', J: 'spray', f: 'spray', F: 'spray', Shift: 'spray' };
   function keys() {
     addEventListener('keydown', e => {
       const k = KEYS[e.key];
-      if (k) { e.preventDefault(); Sfx.init(); if (k === 'jump' && !e.repeat) In.jp = true; if (k === 'balloon' && !e.repeat) In.bp = true; In[k] = true; }
+      if (k) { e.preventDefault(); Sfx.init(); if (k === 'jump' && !e.repeat) In.jp = true; In[k] = true; }
       if ((e.key === 'Escape' || e.key === 'p') && scene === 'game') { G && G.paused ? resume() : pause(); }
       if (e.key === 'Enter' && overlay === 'story') storyNext();
     });
@@ -334,7 +338,7 @@ const UI = (() => {
     buildLevels();
     view.cv = $('cv'); view.ctx = view.cv.getContext('2d');
     resize(); addEventListener('resize', () => { resize(); if (scene === 'map') map(); });
-    bindHold('bL', 'left'); bindHold('bR', 'right'); bindHold('bJump', 'jump'); bindHold('bSpray', 'spray'); bindHold('bBalloon', 'balloon');
+    bindHold('bL', 'left'); bindHold('bR', 'right'); bindHold('bJump', 'jump'); bindHold('bSpray', 'spray');
     keys();
     addEventListener('pagehide', persist);
     document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); persist(); Sfx.spray(false, false, 0); } });
