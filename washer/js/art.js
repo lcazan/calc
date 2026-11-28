@@ -1705,9 +1705,15 @@ function drawBouncer(c, e, t) {
   const r = e.r * (0.6 + 0.4 * Math.max(0, e.hp) / e.hp0), k = Math.sin(Math.min(1, e.sq / 0.18) * Math.PI);
   const st = Math.min(0.14, Math.abs(e.vy) / BOUNCE_V * 0.14) * (1 - k), sx = 1 + 0.4 * k - st * 0.6, sy = 1 - 0.4 * k + st;
   c.save(); c.translate(e.x, e.y); c.scale(sx, sy);
-  circ(c, 0, -r, r);
-  const g = c.createRadialGradient(-r * 0.3, -r * 1.4, r * 0.2, 0, -r, r); g.addColorStop(0, e.flash > 0 ? 'rgba(228,247,198,.7)' : 'rgba(198,239,122,.6)'); g.addColorStop(1, 'rgba(90,143,30,.65)');
-  slimeFill(c, g); // see-through (v1.56)
+  // lumpy see-through body that wobbles (v1.59: same slime look as the globs)
+  const seed = e.seed == null ? (e.seed = Math.random() * 9) : e.seed;
+  c.beginPath();
+  for (let q = 0; q <= 12; q++) {
+    const an = q / 12 * TAU, rr = r * (0.84 + 0.12 * Math.sin(an * 3 + seed) + 0.08 * Math.sin(t * 7 + an * 2 + seed) + 0.05 * Math.sin(an * 5 - t * 4));
+    q ? c.lineTo(Math.cos(an) * rr, -r + Math.sin(an) * rr) : c.moveTo(Math.cos(an) * rr, -r + Math.sin(an) * rr);
+  }
+  c.closePath(); c.lineJoin = 'round'; slimeFill(c, e.flash > 0 ? 'rgba(200,240,150,.65)' : GLOB_SLIME.fill);
+  ell(c, r * 0.15, -r * 0.85, r * 0.5, r * 0.4); c.fillStyle = GLOB_SLIME.core; c.fill(); // darker core
   c.fillStyle = 'rgba(255,255,255,.6)'; ell(c, -r * 0.4, -r * 1.5, r * 0.22, r * 0.14, -0.5); c.fill();
   const dy = e.vy < 0 ? -2 : 2; // eyes look where it's going
   ell(c, -r * 0.42, -r * 1.05, r * 0.24, r * 0.3); paint(c, '#fff', 2); ell(c, r * 0.02, -r * 1.05, r * 0.24, r * 0.3); paint(c, '#fff', 2);
@@ -2034,10 +2040,21 @@ function drawTower(c, s, t) {
   if (e >= 1) return;
   c.globalAlpha = 1 - e;
   inHydrant(() => {
-    const D = 3 + Math.sin(t * 3) * 0.6, p = new Path2D(), rr = (x, y, w, h, r) => p.roundRect(x - D, y - D, w + 2 * D, h + 2 * D, r + D);
-    rr(cx - 14, G - 46, 28, 46, 6); rr(cx - 18, G - 52, 36, 9, 4); rr(cx - 22, G - 34, 44, 10, 4); rr(cx - 18, G - 6, 36, 6, 2);
-    p.moveTo(cx + 10 + D, G - 52); p.ellipse(cx, G - 52, 10 + D, 9 + D, 0, 0, TAU);
-    c.fillStyle = 'rgba(160,230,60,.3)'; c.fill(p);
+    // v1.59: one outline traced around the hydrant's outside edge, D out from it (no inner shapes), rippling gently
+    const D = 3, a = Math.asin(D / (9 + D)), ol = [[cx - 18 - D, G], [cx - 18 - D, G - 6 - D], [cx - 14 - D, G - 6 - D], [cx - 14 - D, G - 24 + D], [cx - 22 - D, G - 24 + D],
+      [cx - 22 - D, G - 34 - D], [cx - 14 - D, G - 34 - D], [cx - 14 - D, G - 43 + D], [cx - 18 - D, G - 43 + D], [cx - 18 - D, G - 52 - D]]; // left half, bottom → top
+    for (let q = 0; q <= 10; q++) { const an = Math.PI + a + (Math.PI - 2 * a) * q / 10; ol.push([cx + Math.cos(an) * (10 + D), G - 52 + Math.sin(an) * (9 + D)]); } // dome
+    for (let q = 9; q >= 0; q--) ol.push([2 * cx - ol[q][0], ol[q][1]]); // right half mirrors the left
+    const p = new Path2D(); let n = 0;
+    for (let q = 0; q < ol.length - 1; q++) { // walk each edge in ~3-unit steps, pushing out along its normal by a moving ripple
+      const [x0, y0] = ol[q], [x1, y1] = ol[q + 1], len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.round(len / 3)), nx = (y1 - y0) / len, ny = -(x1 - x0) / len;
+      for (let k = 0; k < steps; k++, n++) {
+        const f = k / steps, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, w = y >= G - 1 ? 0 : 1.3 * Math.sin(t * 5 + n * 0.8) + 0.8 * Math.sin(t * 3.1 - n * 0.45);
+        n ? p.lineTo(x + nx * w, y + ny * w) : p.moveTo(x + nx * w, y + ny * w);
+      }
+    }
+    p.lineTo(ol[ol.length - 1][0], ol[ol.length - 1][1]); p.closePath();
+    c.lineJoin = 'round'; c.fillStyle = 'rgba(160,230,60,.3)'; c.fill(p);
     c.lineWidth = 2 * lw / 3; c.strokeStyle = 'rgba(100,170,30,.7)'; c.stroke(p);
     c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(cx - 10, G - 44, 2.5, 30); ell(c, cx - 5, G - 58, 4, 2, -0.3); c.fill();
     for (let q = 0; q < 4; q++) { const dx = cx - 22 + q * 14.7, dl = 3 + Math.sin(t * 3 + q * 2) * 2; ell(c, dx, G - 23 + dl, 2.2, dl + 2); c.fillStyle = 'rgba(150,220,45,.6)'; c.fill(); } // drips off the collar
