@@ -2013,7 +2013,7 @@ function hydrantBody(c, x, body, trim, lw) {
   rrect(c, x - 18, y - 6, 36, 6, 2); paint(c, trim, lw ? lw * 0.67 : 2);
 }
 function drawTower(c, s, t) {
-  // v1.57: a red hydrant under a see-through coat of slime; stomped, it shrinks to regular size while the slime fades
+  // v1.57: a red hydrant under a thin see-through coat of slime; stomped, it shrinks to regular size while the slime fades
   const tw = s.tower, k = tw.off ? Math.min(1, (tw.sh || 0) / TOWER_SHRINK) : 0, e = k * k * (3 - 2 * k), cx = s.x + s.w / 2;
   const wob = tw.off ? Math.sin(k * 18) * 0.06 * (1 - k) : 0; // wobbles as it shrinks
   const sx = (s.w / 44) * (1 - e) + e + wob, sy = ((s.h + 6) / 61) * (1 - e) + e - wob, lw = 3 / ((sx + sy) / 2), G = GROUND;
@@ -2029,19 +2029,18 @@ function drawTower(c, s, t) {
     c.beginPath(); for (let q = 0; q <= 6; q++) { const mx = cx - 12 + q * 4, my = fy + 16 + (q % 2 ? -3 : 3); q ? c.lineTo(mx, my) : c.moveTo(mx, my); } c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
     ell(c, cx + 24, fy - 6 + Math.sin(t * 2) * 2, 3, 5); c.fillStyle = '#bfe9ff'; c.fill();
   }
-  // the slime coat over everything (see-through, wobbling), fading out while it shrinks
+  // the slime coat (v1.57, follows the hydrant's shape since v1.58): a thin see-through layer D thick over every part,
+  // one path so overlaps don't darken; a few drips off the collar. Fades out while it shrinks.
   if (e >= 1) return;
   c.globalAlpha = 1 - e;
   inHydrant(() => {
-    const w = Math.sin(t * 3) * 1.5;
-    c.beginPath(); c.moveTo(cx - 27, G);
-    c.quadraticCurveTo(cx - 30 + w, G - 22, cx - 27, G - 36); c.quadraticCurveTo(cx - 25, G - 48, cx - 18, G - 56);
-    c.bezierCurveTo(cx - 14, G - 72 - w, cx + 14, G - 72 + w, cx + 18, G - 56);
-    c.quadraticCurveTo(cx + 25, G - 48, cx + 27, G - 36); c.quadraticCurveTo(cx + 30 - w, G - 22, cx + 27, G);
-    for (let q = 0; q < 6; q++) c.quadraticCurveTo(cx + 27 - (q + 0.5) * 9, G + 3, cx + 27 - (q + 1) * 9, G);
-    c.closePath(); slimeFill(c, 'rgba(150,220,45,.4)', lw);
-    ell(c, cx - 10, G - 60, 6, 3, -0.4); c.fillStyle = 'rgba(255,255,255,.5)'; c.fill();
-    for (let q = 0; q < 4; q++) { const dx = cx - 24 + q * 16, dl = 3 + Math.sin(t * 3 + q * 2) * 2; ell(c, dx, G - 30 + dl, 2.4, dl + 2); c.fillStyle = GLOB_SLIME.fill; c.fill(); } // drips off the collar
+    const D = 3 + Math.sin(t * 3) * 0.6, p = new Path2D(), rr = (x, y, w, h, r) => p.roundRect(x - D, y - D, w + 2 * D, h + 2 * D, r + D);
+    rr(cx - 14, G - 46, 28, 46, 6); rr(cx - 18, G - 52, 36, 9, 4); rr(cx - 22, G - 34, 44, 10, 4); rr(cx - 18, G - 6, 36, 6, 2);
+    p.moveTo(cx + 10 + D, G - 52); p.ellipse(cx, G - 52, 10 + D, 9 + D, 0, 0, TAU);
+    c.fillStyle = 'rgba(160,230,60,.3)'; c.fill(p);
+    c.lineWidth = 2 * lw / 3; c.strokeStyle = 'rgba(100,170,30,.7)'; c.stroke(p);
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(cx - 10, G - 44, 2.5, 30); ell(c, cx - 5, G - 58, 4, 2, -0.3); c.fill();
+    for (let q = 0; q < 4; q++) { const dx = cx - 22 + q * 14.7, dl = 3 + Math.sin(t * 3 + q * 2) * 2; ell(c, dx, G - 23 + dl, 2.2, dl + 2); c.fillStyle = 'rgba(150,220,45,.6)'; c.fill(); } // drips off the collar
   });
   c.globalAlpha = 1;
 }
