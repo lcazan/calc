@@ -221,6 +221,20 @@ const OBJ = {
     rrect(c, 0, 70, 30, 10, 5); paint(c, '#c9ced6', 2.5); rrect(c, 170, 70, 30, 10, 5); paint(c, '#c9ced6', 2.5);
     wheel(c, 52, 80, 16); wheel(c, 150, 80, 16);
   } },
+  // treasure chest (v1.41): only up high, optional (count false); v 1 = washed and open, full of gold
+  chest: { w: 96, h: 74, snd: 'chime', count: false, draw(c, w, h, v) {
+    if (v) {
+      poly(c, [10, 30, 18, 0, 78, 0, 86, 30]); paint(c, '#8a5a2b'); line(c, 48, 2, 48, 28, '#c9a227', 4);
+      for (const [cx, cy] of [[26, 34], [40, 30], [54, 32], [68, 34], [33, 38], [62, 38], [48, 36]]) { ell(c, cx, cy, 9, 6); paint(c, '#ffd23f', 2); }
+    } else {
+      c.beginPath(); c.moveTo(4, 34); c.lineTo(4, 22); c.quadraticCurveTo(48, -6, 92, 22); c.lineTo(92, 34); c.closePath(); paint(c, '#a86a32');
+      for (const x of [22, 74]) line(c, x, 10, x, 34, '#c9a227', 5);
+    }
+    rrect(c, 4, 34, 88, 40, 4); paint(c, '#a86a32');
+    for (let y = 46; y < 72; y += 12) line(c, 6, y, 90, y, '#8a5a2b', 2);
+    for (const x of [22, 74]) line(c, x, 36, x, 72, '#c9a227', 5);
+    rrect(c, 40, 30, 16, 18, 3); paint(c, '#ffd23f', 2.5); ell(c, 48, 40, 2.5, 3.5); c.fillStyle = OUT; c.fill();
+  } },
   mailbox: { w: 54, h: 100, snd: 'chime', draw(c) {
     rrect(c, 22, 40, 10, 60, 2); paint(c, '#8a5a2b');
     c.beginPath(); c.moveTo(2, 44); c.lineTo(2, 22); c.arc(25, 22, 23, Math.PI, 0); c.lineTo(48, 44); c.closePath(); paint(c, '#3a6fd8');
@@ -1419,6 +1433,11 @@ function drawPlat(c, p, theme, t) {
   if (p.style === 'wood') { line(c, p.x + 18, p.y + 14, p.x + p.w - 18, GROUND - 4, '#9aa0ab', 4); }
   rrect(c, p.x, p.y, p.w, 14, 4); paint(c, col);
   for (let x = p.x + 30; x < p.x + p.w - 10; x += 30) line(c, x, p.y + 2, x, p.y + 12, 'rgba(0,0,0,.25)', 2);
+}
+// ladder (v1.41): stands on the ground up to `top` (+30 so it shows above the ledge)
+function drawLadder(c, x, top) {
+  for (const rx of [x - 16, x + 10]) { rrect(c, rx, top - 30, 6, GROUND - top + 30, 2); paint(c, '#c98a45', 2.5); }
+  for (let y = GROUND - 22; y > top - 26; y -= 26) { rrect(c, x - 14, y, 28, 5, 2); paint(c, '#e2a55c', 2); }
 }
 function drawHydrant(c, x, active) {
   const y = GROUND;

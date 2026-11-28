@@ -99,6 +99,7 @@ function dirtyAt(o, wx, wy, r) {
   if (add > 0) { o.sum += add; o.rem = Math.min(1, o.sum / o.total); o.need = true; if (o.done) { o.done = false; G.cleaned--; } }
   return add > 0 || !soapy ? add : -1; // -1: all soapy, the mud slides off
 }
+const CHEST_COINS = 20; // a washed treasure chest opens and spills this many coins (v1.41)
 const SOAP_CELL = 40, SOAP_SLOW = 0.33; // monsters walking on soapy ground move at 33% speed (v1.40)
 function soapGround(x) { return !!G.soapG[Math.floor(x / SOAP_CELL)]; }
 function soapSlide(x, y) { bubbles(x, y, 4); part(x, y, 0, -30, 0.5, 10, 'rgba(255,255,255,.7)', 'm', 0); Sfx.pop();
@@ -139,6 +140,7 @@ function startLevel(L, idx, demo) {
   for (const [x, y, w, style, top, mx, my, mv, ph] of (L.plats || [])) G.plats.push({ x, y, w, style, y0: y, y1: top || y, wait: 0, x0: x, mx: mx || 0, my: my || 0, mv: mv || 0, ph: ph || 0 });
   for (const [kind, x, w, h] of (L.solids || [])) G.solids.push({ kind, x, y: GROUND - h, w, h, theme: L.theme });
   for (const [x, w, lo, hi] of (L.toggles || [])) G.solids.push({ kind: 'tog', x, y: GROUND - lo, w, h: lo, tog: { lo, hi, up: false } });
+  G.ladders = (L.ladders || []).map(([x, top]) => ({ x, top }));
   G.holes = (L.holes || []).map(([x, w, sw]) => ({ x, w, sewer: !!sw, pit: !!L.sewer }));
   G.world = buildWorld(L, view.W); // the level's own scenery chapters (v1.33)
   G.lakes = (L.lakes || []).map(([x, w]) => ({ x, w, surf: LAKE_SURF, bot: LAKE_BOT, lake: true }));
@@ -362,6 +364,19 @@ function fallHurt(drop) {
   hintOnce('bigFall', 'Ouch! Big falls hurt. Climb down carefully!');
   if (P.hearts <= 0) { G.respawnT = 1.4; P.lock = true; Sfx.say("Oops! Let's try again!"); }
 }
+// ladders (v1.41): hold jump to climb (stops at the top, step off sideways); let go to slide down slowly;
+// walking off a ledge onto a ladder grabs it, so coming down never hurts; the kid steps off only at the top or the bottom. Standing at its foot without jump: just ground.
+function ladderMove(P, dt, ctl) {
+  const l = G.demo ? null : G.ladders.find(l => Math.abs(P.x - l.x) < 22 && P.y > l.top - 8 && P.y <= GROUND);
+  if (!l || (P.ground && !(ctl && In.jump))) return false;
+  if (G.p.y < GROUND - 40) hintOnce('ladder', 'A ladder! Hold jump to climb up. Let go to slide down.');
+  P.jbuf = 0; P.coyote = 0; P.bigJ = false;
+  if (ctl && In.jump) { P.vy = -260; if (P.y + P.vy * dt < l.top - 4) { P.y = l.top - 4; P.vy = 0; } }
+  else P.vy = 170;
+  if (P.y > l.top + 2) { P.vx = 0; P.x = approach(P.x, l.x, 300 * dt); } // between top and bottom the kid stays on the ladder
+  P.gy = P.y; // no fall hurt while on a ladder
+  return true;
+}
 function updPlayer(dt) {
   const P = G.p;
   P.inv = Math.max(0, P.inv - dt); P.hurtT = Math.max(0, P.hurtT - dt);
@@ -397,6 +412,7 @@ function updPlayer(dt) {
     P.vy = P.vy < -400 ? P.vy + 2100 * dt : Math.min(P.vy + (dive ? 1400 : 520) * dt, dive ? 300 : 130);
     if (Math.random() < dt * 3) bubbles(P.x + P.face * (12 + 34 * (P.swimA || 0)), P.y - 80 + 44 * (P.swimA || 0), 1);
     if (pool.lake && G.solids.some(s => s.kind === 'cliff' && Math.abs(s.x + s.w / 2 - P.x) < 420)) hintOnce('cliff', 'A giant rock! Hold spray to dive and swim through the tunnel under it!');
+  } else if (ladderMove(P, dt, ctl)) {
   } else {
     if (ctl && P.jbuf > 0 && P.coyote > 0) { P.vy = -830; P.ground = false; P.coyote = 0; P.jbuf = 0; Sfx.jump(); }
     if (!In.jump && P.vy < -380 && !P.hurtT && !P.bigJ) P.vy = -380;
@@ -736,7 +752,8 @@ function completeObj(o) {
   sparkleBurst(o.x + o.w / 2, o.top + o.h / 2, 26, Math.min(o.w, 200));
   bubbles(o.x + o.w / 2, o.top + o.h / 2, 10);
   Sfx.ding(); setTimeout(() => Sfx.obj(o.snd), 250);
-  if (o.type === 'puddle') o.goneAt = G.t; else floatText(o.x + o.w / 2, o.top - 10, pick(CHEERS), '#fff', 30);
+  if (o.type === 'puddle') o.goneAt = G.t; else floatText(o.x + o.w / 2, o.top - 10, o.type === 'chest' ? 'Treasure!' : pick(CHEERS), '#fff', 30);
+  if (o.type === 'chest' && !o.opened) { o.opened = true; o.art = makeObj('chest', 0, GROUND, 1).art; spawnCoins(o.x + o.w / 2, o.top, CHEST_COINS); } // washed chest pops open (v1.41)
   G.cleaned++;
   G.tgt = null;
 }
@@ -1205,6 +1222,7 @@ function render() {
   if (!G.under) drawScenery(c, cx, W);
   for (const [x, k] of (G.L.signs || [])) if (vis(x, 130)) drawSign(c, x, k, G.t);
   for (const p of G.plats) if (vis(p.x, p.w)) drawPlat(c, p, G.theme, G.t);
+  for (const l of G.ladders) if (vis(l.x - 30, 60)) drawLadder(c, l.x, l.top);
   for (const p of G.puddles) { c.globalAlpha = Math.min(1, p.life); ell(c, p.x, GROUND + 4, p.w, 7); c.fillStyle = p.slime ? '#6f9a2a' : '#6b4526'; c.fill(); c.globalAlpha = 1; }
   for (const o of G.objs) {
     if (!vis(o.x, o.w)) continue;

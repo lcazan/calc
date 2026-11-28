@@ -43,72 +43,60 @@ const HAT_NAMES = { none: 'No hat', cap: 'Cap', helmet: 'Fire helmet', cowboy: '
 const WCOLORS = { yellow: ['#ffc928', 0], red: ['#ef4a3c', 10], blue: ['#3a8cf0', 10], green: ['#43c46b', 10], purple: ['#9b5de5', 15], pink: ['#ff7eb6', 15] };
 
 // 10 areas x 3 levels. The 3rd level of each area ends with a Sir Sludgington fight.
-// ground: big things on the ground; high: smaller things put up high (on blocks, ledges, floating platforms)
+// ground: the things to wash, in order; up high there are only coins and treasure chests (v1.41)
 const AREAS = [
   { name: 'Sunny Street', theme: 'street', dirt: 'mud', block: 'crate', icon: 'house', scenes: [
     // story: a walk down a sunny morning street
-    { name: 'Sunny Street', story: true, ground: [['house', 0], ['mailbox'], ['car', 0], ['doghouse'], ['fence'], ['lemonade'], ['house', 2], ['kiddiepool'], ['grill'], ['birdbath'], ['car', 3], ['treehouse'], ['mower'], ['house', 1], ['redwagon'], ['trash'], ['bike'], ['car', 2]],
-      high: [['flowerpot'], ['mailbox'], ['trash'], ['bike']] },
+    { name: 'Sunny Street', story: true, ground: [['house', 0], ['mailbox'], ['car', 0], ['doghouse'], ['fence'], ['lemonade'], ['house', 2], ['kiddiepool'], ['grill'], ['birdbath'], ['car', 3], ['treehouse'], ['mower'], ['house', 1], ['redwagon'], ['trash'], ['bike'], ['car', 2]] },
     // story: Saturday on Garage Lane: fixing, tinkering, a yard sale, a camper getting ready for a trip
-    { name: 'Garage Lane', story: true, ground: [['garage'], ['car', 1], ['toolbench'], ['motorcycle'], ['hoop'], ['garagesale'], ['van'], ['redwagon'], ['rv'], ['boat', 0], ['house', 1], ['grill'], ['car', 2], ['mower'], ['doghouse'], ['fence'], ['mailbox'], ['bike']],
-      high: [['toolbox'], ['paintcans'], ['bike'], ['trash']] },
+    { name: 'Garage Lane', story: true, ground: [['garage'], ['car', 1], ['toolbench'], ['motorcycle'], ['hoop'], ['garagesale'], ['van'], ['redwagon'], ['rv'], ['boat', 0], ['house', 1], ['grill'], ['car', 2], ['mower'], ['doghouse'], ['fence'], ['mailbox'], ['bike']] },
     // story: shops at the corner: bus stop, newspapers, fruit, flowers, a cafe, the market
-    { name: 'Corner Market', story: true, ground: [['busstop'], ['bus', 0], ['newsstand'], ['shop', 0], ['fruitstand'], ['flowerstand'], ['cafe'], ['shop', 1], ['vending'], ['bench'], ['car', 4], ['trash'], ['mailbox'], ['car', 2]],
-      high: [['basket'], ['flowerpot'], ['trash'], ['bench']] } ] },
+    { name: 'Corner Market', story: true, ground: [['busstop'], ['bus', 0], ['newsstand'], ['shop', 0], ['fruitstand'], ['flowerstand'], ['cafe'], ['shop', 1], ['vending'], ['bench'], ['car', 4], ['trash'], ['mailbox'], ['car', 2]] } ] },
   { name: 'Puddle Park', theme: 'park', dirt: 'mud', block: 'crate', icon: 'fountain', scenes: [
     // story (v1.32): a morning at the park: strollers, the playground, the splash pad, a hot dog for lunch
-    { name: 'Playground', story: true, ground: [['stroller'], ['bench'], ['slide'], ['swing'], ['sandbox'], ['springrider'], ['seesaw'], ['splashpad'], ['merrygo'], ['monkeybars'], ['tires'], ['hotdog'], ['picnic'], ['drinkfountain'], ['climbwall'], ['playhouse'], ['tunnel'], ['balloonstand'], ['icecream', 1], ['trash'], ['bike'], ['fence']],
-      high: [['ballbucket'], ['backpack'], ['cooler'], ['basket']] },
+    { name: 'Playground', story: true, ground: [['stroller'], ['bench'], ['slide'], ['swing'], ['sandbox'], ['springrider'], ['seesaw'], ['splashpad'], ['merrygo'], ['monkeybars'], ['tires'], ['hotdog'], ['picnic'], ['drinkfountain'], ['climbwall'], ['playhouse'], ['tunnel'], ['balloonstand'], ['icecream', 1], ['trash'], ['bike'], ['fence']] },
     // story: boats and ducks around the pond (always has ponds with tunnels)
-    { name: 'Duck Pond', story: true, lake: true, ground: [['boatrental'], ['duckhouse'], ['swanboat'], ['footbridge'], ['frogstatue'], ['bench'], ['fountain'], ['boat', 0], ['statue'], ['birdbath'], ['picnic'], ['birdhouse'], ['gazebo'], ['stroller'], ['lemonade'], ['trash'], ['bike'], ['boat', 1]],
-      high: [['wateringcan'], ['cooler'], ['basket'], ['flowerpot']] },
+    { name: 'Duck Pond', story: true, lake: true, ground: [['boatrental'], ['duckhouse'], ['swanboat'], ['footbridge'], ['frogstatue'], ['bench'], ['fountain'], ['boat', 0], ['statue'], ['birdbath'], ['picnic'], ['birdhouse'], ['gazebo'], ['stroller'], ['lemonade'], ['trash'], ['bike'], ['boat', 1]] },
     // story: an evening walk through the flower garden
-    { name: 'Flower Garden', story: true, ground: [['rosearch'], ['tulipbed'], ['gazebo'], ['sunflowers'], ['wheelbarrow'], ['greenhouse'], ['beehive'], ['topiary'], ['birdbath'], ['garden'], ['birdhouse'], ['bench'], ['picnic'], ['flowerstand']],
-      high: [['gnome'], ['wateringcan'], ['flowerpot'], ['basket']] } ] },
+    { name: 'Flower Garden', story: true, ground: [['rosearch'], ['tulipbed'], ['gazebo'], ['sunflowers'], ['wheelbarrow'], ['greenhouse'], ['beehive'], ['topiary'], ['birdbath'], ['garden'], ['birdhouse'], ['bench'], ['picnic'], ['flowerstand']] } ] },
   { name: 'Big City', theme: 'city', dirt: 'soot', block: 'crate', icon: 'shop', scenes: [
     // story (v1.32): a busy morning downtown: buses, traffic lights, pizza, a taco truck
-    { name: 'Downtown', story: true, ground: [['busstop'], ['bus', 0], ['trafficlight'], ['car', 4], ['newsstand'], ['pizzeria'], ['phonebooth'], ['foodtruck'], ['cafe'], ['bikeshare'], ['shop', 1], ['hotdog'], ['billboard'], ['car', 1], ['vending'], ['bench'], ['mailbox'], ['trash'], ['bus', 1], ['car', 2]],
-      high: [['parkingmeter'], ['trash'], ['flowerpot'], ['mailbox']] },
+    { name: 'Downtown', story: true, ground: [['busstop'], ['bus', 0], ['trafficlight'], ['car', 4], ['newsstand'], ['pizzeria'], ['phonebooth'], ['foodtruck'], ['cafe'], ['bikeshare'], ['shop', 1], ['hotdog'], ['billboard'], ['car', 1], ['vending'], ['bench'], ['mailbox'], ['trash'], ['bus', 1], ['car', 2]] },
     // story: a day on the building site, from the site office to the steamroller
-    { name: 'Construction Site', story: true, ground: [['siteoffice'], ['cones'], ['digger'], ['crane'], ['dumptruck'], ['portapotty'], ['mixer'], ['pipestack'], ['bulldozer'], ['steamroller'], ['toolbench'], ['van'], ['trash'], ['foodtruck']],
-      high: [['hardhat'], ['bricks'], ['toolbox'], ['paintcans']] },
+    { name: 'Construction Site', story: true, ground: [['siteoffice'], ['cones'], ['digger'], ['crane'], ['dumptruck'], ['portapotty'], ['mixer'], ['pipestack'], ['bulldozer'], ['steamroller'], ['toolbench'], ['van'], ['trash'], ['foodtruck']] },
     // story: the fire station and its helpers
-    { name: 'Fire Station', story: true, ground: [['firehouse'], ['firetruck'], ['firedog'], ['hosereel'], ['ambulance'], ['watertower'], ['policecar'], ['bell'], ['car', 4], ['trafficlight'], ['bench'], ['mailbox']],
-      high: [['extinguisher'], ['hardhat'], ['trash'], ['toolbox']] } ] },
+    { name: 'Fire Station', story: true, ground: [['firehouse'], ['firetruck'], ['firedog'], ['hosereel'], ['ambulance'], ['watertower'], ['policecar'], ['bell'], ['car', 4], ['trafficlight'], ['bench'], ['mailbox']] } ] },
   { name: 'Sandy Beach', theme: 'beach', dirt: 'sand', block: 'stone', icon: 'lighthouse', scenes: [
-    { name: 'Boardwalk', ground: [['hut', 0], ['icecream', 0], ['surfrack'], ['hut', 1]], high: [['sandcastle'], ['umbrella']] },
-    { name: 'Harbor', ground: [['boat', 0], ['lighthouse'], ['boat', 1]], high: [['hut', 1], ['sandcastle']] },
-    { name: 'Sand Dunes', ground: [['lifeguard'], ['umbrella'], ['icecream', 1]], high: [['sandcastle'], ['umbrella']] } ] },
+    { name: 'Boardwalk', ground: [['hut', 0], ['icecream', 0], ['surfrack'], ['hut', 1]] },
+    { name: 'Harbor', ground: [['boat', 0], ['lighthouse'], ['boat', 1]] },
+    { name: 'Sand Dunes', ground: [['lifeguard'], ['umbrella'], ['icecream', 1]] } ] },
   { name: 'Happy Farm', theme: 'farm', dirt: 'mud', block: 'hay', icon: 'barn', scenes: [
-    { name: 'Barnyard', ground: [['barn', 0], ['coop'], ['pig', 0], ['barn', 1]], high: [['pig', 1], ['coop']] },
-    { name: 'Corn Fields', ground: [['tractor', 0], ['scarecrow'], ['haywagon'], ['tractor', 1]], high: [['pig', 0], ['coop']] },
-    { name: 'Orchard', ground: [['silo'], ['cow'], ['haywagon']], high: [['cow'], ['pig', 1]] } ] },
+    { name: 'Barnyard', ground: [['barn', 0], ['coop'], ['pig', 0], ['barn', 1]] },
+    { name: 'Corn Fields', ground: [['tractor', 0], ['scarecrow'], ['haywagon'], ['tractor', 1]] },
+    { name: 'Orchard', ground: [['silo'], ['cow'], ['haywagon']] } ] },
   { name: 'Sudsy School', theme: 'school', dirt: 'mud', block: 'crate', icon: 'school', scenes: [
     // story: arriving at school in the morning, then walking all around the schoolyard
-    { name: 'Schoolyard', story: true, ground: [['guard'], ['car', 1], ['bus', 2], ['bikerack'], ['flagpole'], ['school'], ['bench'], ['lunchtable'], ['drinkfountain'], ['hoop'], ['tetherball'], ['dome'], ['garden'], ['hutch'], ['portable'], ['lostfound'], ['greenhouse'], ['vending'], ['clock'], ['statue'], ['trash'], ['van'], ['picnic'], ['car', 3], ['icecream', 0], ['mailbox'], ['bike'], ['fence'], ['bell'], ['playhouse'], ['bleachers'], ['cones']],
-      high: [['backpack'], ['lunchbox'], ['globe'], ['ballbucket'], ['bike'], ['trash']] },
+    { name: 'Schoolyard', story: true, ground: [['guard'], ['car', 1], ['bus', 2], ['bikerack'], ['flagpole'], ['school'], ['bench'], ['lunchtable'], ['drinkfountain'], ['hoop'], ['tetherball'], ['dome'], ['garden'], ['hutch'], ['portable'], ['lostfound'], ['greenhouse'], ['vending'], ['clock'], ['statue'], ['trash'], ['van'], ['picnic'], ['car', 3], ['icecream', 0], ['mailbox'], ['bike'], ['fence'], ['bell'], ['playhouse'], ['bleachers'], ['cones']] },
     // story: the bell rings and everyone runs out to play
-    { name: 'Recess', story: true, ground: [['bell'], ['drinkfountain'], ['slide'], ['swing'], ['springrider'], ['seesaw'], ['sandbox'], ['merrygo'], ['monkeybars'], ['tunnel'], ['tires'], ['climbwall'], ['pirateship'], ['playhouse'], ['chalkboard'], ['ballcart'], ['puppetshow'], ['balloonstand'], ['popcorn'], ['picnic'], ['bench'], ['gazebo'], ['fountain'], ['garden'], ['dome'], ['hoop'], ['trash'], ['fence'], ['lostfound'], ['lunchtable'], ['tetherball'], ['hutch']],
-      high: [['lunchbox'], ['ballbucket'], ['backpack'], ['globe'], ['trash'], ['bike']] },
+    { name: 'Recess', story: true, ground: [['bell'], ['drinkfountain'], ['slide'], ['swing'], ['springrider'], ['seesaw'], ['sandbox'], ['merrygo'], ['monkeybars'], ['tunnel'], ['tires'], ['climbwall'], ['pirateship'], ['playhouse'], ['chalkboard'], ['ballcart'], ['puppetshow'], ['balloonstand'], ['popcorn'], ['picnic'], ['bench'], ['gazebo'], ['fountain'], ['garden'], ['dome'], ['hoop'], ['trash'], ['fence'], ['lostfound'], ['lunchtable'], ['tetherball'], ['hutch']] },
     // story: game day at the sports field
-    { name: 'Sports Field', story: true, ground: [['bus', 2], ['bleachers'], ['goal'], ['scoreboard'], ['snackbar'], ['dugout'], ['cones'], ['medalstand'], ['goalpost'], ['ballcart'], ['bench'], ['van'], ['drinkfountain'], ['trash'], ['fence']],
-      high: [['trophy'], ['cooler'], ['ballbucket'], ['backpack']] } ] },
+    { name: 'Sports Field', story: true, ground: [['bus', 2], ['bleachers'], ['goal'], ['scoreboard'], ['snackbar'], ['dugout'], ['cones'], ['medalstand'], ['goalpost'], ['ballcart'], ['bench'], ['van'], ['drinkfountain'], ['trash'], ['fence']] } ] },
   { name: 'Busy Airport', theme: 'airport', dirt: 'soot', block: 'crate', icon: 'plane', scenes: [
-    { name: 'Runway', ground: [['plane', 0], ['tower'], ['plane', 1]], high: [['suitcase'], ['cart']] },
-    { name: 'Hangar', ground: [['helicopter'], ['fueltruck'], ['helicopter']], high: [['cart'], ['suitcase', 1]] },
-    { name: 'Terminal', ground: [['cart'], ['bus', 0], ['vending']], high: [['suitcase'], ['suitcase', 1]] } ] },
+    { name: 'Runway', ground: [['plane', 0], ['tower'], ['plane', 1]] },
+    { name: 'Hangar', ground: [['helicopter'], ['fueltruck'], ['helicopter']] },
+    { name: 'Terminal', ground: [['cart'], ['bus', 0], ['vending']] } ] },
   { name: 'Carnival', theme: 'carnival', dirt: 'slime', block: 'crate', icon: 'ferris', scenes: [
-    { name: 'Big Rides', ground: [['ferris'], ['carousel'], ['teacup', 0]], high: [['teacup', 1], ['popcorn']] },
-    { name: 'Game Alley', ground: [['popcorn'], ['balloonstand'], ['icecream', 0]], high: [['teacup'], ['popcorn']] },
-    { name: 'Big Top', ground: [['circustent'], ['cannon'], ['balloonstand']], high: [['popcorn'], ['teacup', 1]] } ] },
+    { name: 'Big Rides', ground: [['ferris'], ['carousel'], ['teacup', 0]] },
+    { name: 'Game Alley', ground: [['popcorn'], ['balloonstand'], ['icecream', 0]] },
+    { name: 'Big Top', ground: [['circustent'], ['cannon'], ['balloonstand']] } ] },
   { name: 'Train Station', theme: 'station', dirt: 'soot', block: 'crate', icon: 'train', scenes: [
-    { name: 'Platform 9', ground: [['train'], ['wagon', 0], ['bench'], ['clock']], high: [['suitcase'], ['bench']] },
-    { name: 'Freight Yard', ground: [['freightcar', 0], ['freightcar', 1], ['wagon', 1]], high: [['suitcase', 1], ['cones']] },
-    { name: 'Ticket Hall', ground: [['ticketbooth'], ['vending'], ['clock']], high: [['bench'], ['suitcase']] } ] },
+    { name: 'Platform 9', ground: [['train'], ['wagon', 0], ['bench'], ['clock']] },
+    { name: 'Freight Yard', ground: [['freightcar', 0], ['freightcar', 1], ['wagon', 1]] },
+    { name: 'Ticket Hall', ground: [['ticketbooth'], ['vending'], ['clock']] } ] },
   { name: 'Sludge Castle', theme: 'swamp', dirt: 'slime', block: 'stone', icon: 'gate', scenes: [
-    { name: 'Stinky Swamp', ground: [['swamphut'], ['cauldron'], ['gargoyle']], high: [['cauldron'], ['gargoyle']] },
-    { name: 'Castle Gate', ground: [['gate'], ['knight'], ['knight']], high: [['gargoyle'], ['cauldron']] },
-    { name: 'Throne Room', ground: [['machine'], ['throne'], ['knight']], high: [['gargoyle'], ['cauldron']] } ] }
+    { name: 'Stinky Swamp', ground: [['swamphut'], ['cauldron'], ['gargoyle']] },
+    { name: 'Castle Gate', ground: [['gate'], ['knight'], ['knight']] },
+    { name: 'Throne Room', ground: [['machine'], ['throne'], ['knight']] } ] }
 ];
 const LEVEL_COUNT = AREAS.length * 3;
 
@@ -118,33 +106,78 @@ const LEVEL_COUNT = AREAS.length * 3;
 function buildLevel(i, seed) {
   const a = Math.floor(i / 3), k = i % 3, A = AREAS[a], SC = A.scenes[k], r = rng(i === 0 || seed == null ? i * 7919 + 13 : seed), boss = k === 2;
   const d = i / (LEVEL_COUNT - 1);
-  const L = { name: SC.name, area: a, step: k, bgv: k, tough: 2 + 5 * i / (LEVEL_COUNT - 1), theme: A.theme, dirt: A.dirt, objs: [], solids: [], plats: [], hydrants: [], blobs: [], birds: [], signs: [], holes: [], toggles: [], pipes: [], towers: [], belts: [], pools: [], lakes: [], tunnels: [], wet: [], birdZones: [], infest: [], puddles: [] };
+  const L = { name: SC.name, area: a, step: k, bgv: k, tough: 2 + 5 * i / (LEVEL_COUNT - 1), theme: A.theme, dirt: A.dirt, objs: [], solids: [], plats: [], hydrants: [], blobs: [], birds: [], signs: [], holes: [], toggles: [], ladders: [], pipes: [], towers: [], belts: [], pools: [], lakes: [], tunnels: [], wet: [], birdZones: [], infest: [], puddles: [] };
   const blk = A.block;
-  let gc = SC.story ? 0 : Math.floor(r() * 7), hc = SC.story ? 0 : Math.floor(r() * 3), x = 300; // story scenes (v1.31) walk their list in order
+  let gc = SC.story ? 0 : Math.floor(r() * 7), x = 300; // story scenes (v1.31) walk their list in order
   const W = t => OBJ[t].w;
   const flat = [];
+  // monster scale by difficulty (easy ×0.5, medium ×0.75, hard ×1, ultra ×2; v1.21)
+  const mm = i === 0 ? 1 : ({ easy: 0.5, medium: 0.75, hard: 1, ultra: 2 })[typeof SAVE !== 'undefined' && SAVE.diff] || 0.75;
   const ground = () => {
     const n = d > 0.45 && r() < 0.6 ? 2 : 1;
     for (let j = 0; j < n; j++) { const [t, v] = SC.ground[gc++ % SC.ground.length]; const x0 = x; L.objs.push([t, x, v || 0]); x += W(t) + 80 + Math.floor(r() * 60); flat.push([x0, x - 60]); }
   };
-  const high = () => SC.high[hc++ % SC.high.length];
-  // block stairs; outside the tutorial the shape varies: 2-4 steps, narrow or wide steps, and sometimes floating steps down
-  const stairs = (steps) => {
-    let sw = 70, floatDown = false;
-    if (i > 0) { steps = 2 + Math.floor(r() * 3); sw = r() < 0.5 ? 70 : 100; floatDown = r() < 0.4; }
-    const [t, v] = high(), top = Math.max(W(t) + 40, 170), h = steps * 70;
-    for (let s = 1; s < steps; s++) L.solids.push([blk, x + (s - 1) * sw, sw, s * 70]);
-    const tx = x + (steps - 1) * sw;
-    L.solids.push([blk, tx, top, h]);
-    L.objs.push([t, tx + (top - W(t)) / 2, v || 0, GROUND - h]);
-    if (floatDown) {
-      const fx = tx + top + 40;
-      L.plats.push([fx, GROUND - Math.round(h * 0.62), 110, 'float'], [fx + 170, GROUND - Math.round(h * 0.3), 110, 'float']);
-      x = fx + 170 + 110 + 110;
-    } else {
-      for (let s = steps - 1; s >= 1; s--) L.solids.push([blk, tx + top + (steps - 1 - s) * sw, sw, s * 70]);
-      x = tx + top + (steps - 1) * sw + 110;
-    }
+  // ---- climbs (v1.41): every climb has a reason (sky path over monsters, a wall in the way, a bonus ledge);
+  // up high there are only coins and sometimes a muddy treasure chest, never things that belong on the ground;
+  // no mirrored up-and-down pyramids: up one way, down another
+  const pickOf = list => list[Math.floor(r() * list.length)];
+  const ladder = (lx, top) => L.ladders.push([lx, top]);
+  const coinRow = (x0, x1, y) => { const n = Math.max(2, Math.min(6, Math.floor((x1 - x0) / 50))); for (let q = 0; q < n; q++) L.wet.push([Math.round(x0 + (x1 - x0) * (q + 0.5) / n), y - 45, 'c']); };
+  // what waits on top of a high part from x0 to x1 at height y: a chest (wash it, it opens: coins) or a row of coins
+  const treat = (x0, x1, y, chest) => { if (chest && x1 - x0 >= W('chest') + 40) L.objs.push(['chest', Math.round((x0 + x1 - W('chest')) / 2), 0, y]); else coinRow(x0 + 20, x1 - 20, y); };
+  // get up to height h starting at x (ladder, one-sided block steps, or a lift ride); x ends where the high part starts
+  const upTo = (h, how) => {
+    if (how === 'steps') { for (let s = 1; s * 70 < h; s++) { L.solids.push([blk, x, 70, s * 70]); x += 70; } }
+    else if (how === 'lift') { L.plats.push([x, GROUND - 20, 110, 'lift', GROUND - h]); x += 122; }
+    else if (how === 'tog') { L.toggles.push([x, 110, 24, h - 30]); x += 110; }
+    else if (how === 'ladder') ladder(x - 4, GROUND - h);
+  };
+  // come down from height h at x (the right edge of the high part): a ladder (walking off the edge grabs it), or steps of under 130
+  const downFrom = (h, how) => {
+    if (how === 'ladder') { ladder(x + 14, GROUND - h); x += 50; }
+    else { let y = h; while (y > 120) { y -= 110; L.solids.push([blk, x, 70, y]); x += 70; } }
+    x += 110;
+  };
+  // sky path: an optional walkway up high over a stretch crawling with mud monsters (skip them with weak gear)
+  const sky = () => {
+    const h = 200 + Math.round(r() * 30);
+    upTo(h, pickOf(['ladder', 'steps', 'lift']));
+    const x0 = x, len = 600 + Math.round(d * 200) + Math.round(r() * 120);
+    L.plats.push([x0, GROUND - h, len, 'wood']);
+    treat(x0, x0 + len * 0.45, GROUND - h, false); treat(x0 + len * 0.55, x0 + len, GROUND - h, r() < 0.3);
+    for (let j = 0, n = Math.max(2, Math.round((3 + d * 5) * mm)); j < n; j++) L.blobs.push([Math.round(x0 + 80 + (len - 160) * (j + 0.5) / n), 70]);
+    x = x0 + len;
+    downFrom(h, pickOf(['ladder', 'steps']));
+  };
+  // a wall too tall to jump: climb it one way, get down the other side another way; coins or a chest on top
+  const wall = (h, up, down) => {
+    h = h || (d > 0.5 ? 250 : 210);
+    upTo(h, up || pickOf(['ladder', 'steps', 'lift', 'tog']));
+    const cw = 150 + Math.round(r() * 60);
+    L.solids.push([blk, x, cw, h]);
+    treat(x, x + cw, GROUND - h, h > 150 && r() < 0.3);
+    x += cw;
+    downFrom(h, down || pickOf(['ladder', 'steps']));
+  };
+  // bonus ledge above the path: up a ladder (or up floating steps), a chest or coins, down a ladder at the far end
+  const bonus = () => {
+    const h = 220 + Math.round(r() * 20), lw = 240;
+    if (r() < 0.5) upTo(h, 'ladder');
+    else { L.plats.push([x, GROUND - 80, 110, 'float'], [x + 160, GROUND - 155, 110, 'float']); x += 290; }
+    L.plats.push([x, GROUND - h, lw, 'wood']);
+    treat(x, x + lw, GROUND - h, r() < 0.6);
+    x += lw;
+    downFrom(h, 'ladder');
+  };
+  // pit too wide to jump: an elevator up, a ledge with coins across, an elevator down (v1.17; pit v1.41)
+  const elev = () => {
+    const ew = 110, ly = GROUND - 230, ledge = 240;
+    L.plats.push([x, GROUND - 20, ew, 'mover', 0, 0, 210, 1.3, 0]);
+    const lx = x + ew + 12;
+    L.plats.push([lx, ly, ledge, 'wood']); L.holes.push([lx + 10, ledge - 20]);
+    treat(lx, lx + ledge, ly, false);
+    L.plats.push([lx + ledge + 12, GROUND - 20, ew, 'mover', 0, 0, 210, 1.3, Math.PI]);
+    x = lx + ledge + 12 + ew + 110;
   };
   // Mario-style run: a sewer pit with 2-4 platforms sliding left and right over it (v1.17)
   const movers = () => {
@@ -158,53 +191,13 @@ function buildLevel(i, seed) {
     L.holes.push([px, pitW]);
     x = px + pitW + 90;
   };
-  // two elevator platforms going up and down by themselves, with a high ledge between them (v1.17)
-  const elev = () => {
-    const [t, v] = high(), ew = 110, ly = GROUND - 230, ledge = W(t) + 60;
-    L.plats.push([x, GROUND - 20, ew, 'mover', 0, 0, 210, 1.3, 0]);
-    const lx = x + ew + 12;
-    L.plats.push([lx, ly, ledge, 'wood']);
-    L.objs.push([t, lx + 30, v || 0, ly]);
-    L.plats.push([lx + ledge + 12, GROUND - 20, ew, 'mover', 0, 0, 210, 1.3, Math.PI]);
-    x = lx + ledge + 12 + ew + 110;
-  };
-  const lift = () => {
-    const [t, v] = high(), ly = GROUND - (d > 0.5 ? 250 : 220), lw = 110, ledge = W(t) + 60;
-    L.plats.push([x, GROUND - 20, lw, 'lift', ly]);
-    const lx = x + lw + 12;
-    L.plats.push([lx, ly, ledge, 'wood']);
-    L.objs.push([t, lx + 30, v || 0, ly]);
-    const sx = lx + ledge + 6;
-    L.solids.push([blk, sx, 70, 140], [blk, sx + 70, 70, 70]);
-    x = sx + 140 + 110;
-  };
-  const hops = () => {
-    const [t, v] = high(), pw = 120, tw = Math.max(W(t) + 40, 150);
-    L.plats.push([x, 370, pw, 'float'], [x + 170, 295, pw, 'float'], [x + 340, 220, tw, 'float']);
-    L.objs.push([t, x + 340 + (tw - W(t)) / 2, v || 0, 220]);
-    const ex = x + 340 + tw + 50;
-    L.plats.push([ex, 295, pw, 'float'], [ex + 170, 370, pw, 'float']);
-    x = ex + 170 + pw + 110;
-  };
   const hydrant = () => { L.hydrants.push(x - 40); x += 60; };
-  // spray-lift block next to a column too tall to jump: stand on it, spray, ride up (v1.11)
-  const tog = () => {
-    const [t, v] = high(), tw = 110, cw = Math.max(W(t) + 40, 150);
-    L.toggles.push([x, tw, 24, 180]);
-    const cx = x + tw;
-    L.solids.push([blk, cx, cw, 210]);
-    L.objs.push([t, cx + (cw - W(t)) / 2, v || 0, GROUND - 210]);
-    L.solids.push([blk, cx + cw, 70, 140], [blk, cx + cw + 70, 70, 70]);
-    x = cx + cw + 140 + 110;
-  };
   const hole = () => { x += 50; const w = 80 + Math.floor(r() * 25); L.holes.push([x, w]); x += w + 70; };
   // sewer entrance (v1.23): a wide hole with a SEWER ENTRANCE sign; falling in leads to an underground level
   const sewerIn = () => { x += 200; L.signs.push([x - 165, 'sewer']); L.holes.push([x, 130, 1]); x += 130 + 90; };
   const pipe = () => { x += 260; L.pipes.push(x); x += 90 + 130; };
   // slime tower (v1.18): 80-110 tall (under the 130 fall-damage drop, v1.30), shoots slime at kid height; stomp its top to plug it
   const tower = () => { x += 90; L.towers.push([x, 70, 80 + Math.round(r() * 30)]); x += 70 + 150; };
-  // monster scale by difficulty (easy ×0.5, medium ×0.75, hard ×1, ultra ×2; v1.21)
-  const mm = i === 0 ? 1 : ({ easy: 0.5, medium: 0.75, hard: 1, ultra: 2 })[typeof SAVE !== 'undefined' && SAVE.diff] || 0.75;
   // bird alley (v1.30): up to 10 birds fly in one after another over this stretch
   const birdZone = () => { const x0 = x; ground(); ground(); L.birdZones.push([x0, x, Math.min(10, Math.max(3, Math.round((6 + d * 5) * mm)))]); };
   // conveyor belt (v1.30): runs backwards at walking speed; jump while walking to get across; mud monsters keep coming from its right end
@@ -256,18 +249,17 @@ function buildLevel(i, seed) {
   let plan;
   if (i === 0) {
     L.signs.push([70, 'move'], [240, 'spray']); x = 420;
-    plan = ['g', 'g', 'H', 'jump', 's2', 'g', 'g', 'H', 's2', 'g', 'g', 's3', 'g', 'O', 'g', 'H', 'tog', 'g'];
+    plan = ['g', 'g', 'H', 'jump', 'low', 'g', 'g', 'H', 'climb', 'g', 'g', 'bonus', 'g', 'O', 'g', 'H', 'tog', 'g'];
   } else {
     // the level's ingredients (v1.12): every gadget from level 2 on, more of them later
     const feats = boss
-      ? ['O', 'tog', 'M', 'K', 'B', ['s3', 'lift', 'hops'][Math.floor(r() * 3)]].concat(i >= 5 ? ['P'] : [])
+      ? ['O', 'tog', 'M', 'K', 'B', pickOf(['sky', 'wall', 'bonus'])].concat(i >= 5 ? ['P'] : [])
       : ['F', 'P', 'tog', 'M', 'K', 'B'];
     if (!boss) {
       for (let h = 0, nh = 2 + Math.round(d * 1.4); h < nh; h++) feats.push('O');
       if (d > 0.5) feats.push('tog'); if (d > 0.6) feats.push('P');
       if (d > 0.4) feats.push('M'); if (d > 0.2) feats.push('E'); if (d > 0.3) feats.push('K'); if (d > 0.65) feats.push('K'); if (d > 0.35) feats.push('B');
-      const climbs = ['s3', 'lift', 'hops'];
-      for (let c = 0, nc = 1 + Math.round(d * 2); c < nc; c++) feats.push(climbs[Math.floor(r() * 3)]);
+      for (let c = 0, nc = 1 + Math.round(d * 2); c < nc; c++) feats.push(pickOf(['sky', 'wall', 'bonus']));
       if (r() < 0.75) feats.push('S');
       if (i >= 2 && r() < 0.5) feats.push('Y');
       if (i >= 2 && r() < 0.55) feats.push('C');
@@ -290,11 +282,12 @@ function buildLevel(i, seed) {
       else { L.hydrants.push(x + 20); x += 120; }
     }
     else if (p === 'jump') { L.signs.push([x, 'jump']); x += 170; }
-    else if (p === 's2') stairs(2);
-    else if (p === 's3') stairs(3);
-    else if (p === 'lift') lift();
-    else if (p === 'hops') hops();
-    else if (p === 'tog') tog();
+    else if (p === 'low') wall(140, 'jump', 'steps'); // tutorial: a wall low enough to jump onto
+    else if (p === 'climb') wall(210, 'ladder', 'ladder'); // tutorial: first ladder
+    else if (p === 'sky') sky();
+    else if (p === 'wall') wall();
+    else if (p === 'bonus') bonus();
+    else if (p === 'tog') wall(0, 'tog');
     else if (p === 'O') hole();
     else if (p === 'S') sewerIn();
     else if (p === 'P') pipe();
