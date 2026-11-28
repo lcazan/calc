@@ -99,7 +99,7 @@ function dirtyAt(o, wx, wy, r) {
   if (add > 0) { o.sum += add; o.rem = Math.min(1, o.sum / o.total); o.need = true; if (o.done) { o.done = false; G.cleaned--; } }
   return add > 0 || !soapy ? add : -1; // -1: all soapy, the mud slides off
 }
-const SOAP_CELL = 40;
+const SOAP_CELL = 40, SOAP_SLOW = 0.33; // monsters walking on soapy ground move at 33% speed (v1.40)
 function soapGround(x) { return !!G.soapG[Math.floor(x / SOAP_CELL)]; }
 function soapSlide(x, y) { bubbles(x, y, 4); part(x, y, 0, -30, 0.5, 10, 'rgba(255,255,255,.7)', 'm', 0); Sfx.pop();
 }
@@ -455,13 +455,13 @@ function updPlayer(dt) {
     else if (G.hose && Math.abs(P.x - G.hose.x) > HOSE_LEN * (SAVE.up.longhose ? 2 : 1)) { floatText(G.hose.x, GROUND - 120, 'Hose off', '#fff', 24); G.hose = null; Sfx.pop(); }
   }
   // fire truck: walk up to it to hop in
-  // walking into it boards it, also again after hopping off (v1.31); landing next to it after hopping off doesn't: the kid must walk away first
-  const overT = T && P.x > T.x + 30 && P.x < T.x + T.w - 30;
-  if (T && overT && P.ground && P.y > GROUND - 5 && !T.on && !T.cd && !T.wasIn && !G.demo) {
+  // walking or jumping into it boards it, hose or not (v1.40); right after hopping off the kid must step off it first (wasIn)
+  const overT = T && P.x > T.x + 10 && P.x < T.x + T.w - 10;
+  if (T && !overT) T.wasIn = false;
+  if (T && overT && P.y > GROUND - 150 && !T.on && !T.cd && !T.wasIn && !G.demo) {
     T.on = true; G.hose = null; Sfx.honk(); floatText(T.x + T.w / 2, GROUND - 170, 'Beep beep!', '#ffd23f', 30);
     hintOnce('truckIn', 'Drive the fire truck right and spray the monsters with the water cannon! Jump to hop out.');
   }
-  if (T) T.wasIn = overT;
   for (const k of G.pickups) if (!k.got && Math.abs(P.x - k.x) < 40 && Math.abs(P.y - 45 - k.y) < 60) {
     k.got = true;
     if (k.coin) { gotCoin(); Sfx.coin(); part(k.x, k.y, 0, -40, 0.3, 8, '#fff27a', 's', 0); continue; }
@@ -771,9 +771,10 @@ function updEnemies(dt) {
   for (const e of G.enemies) {
     e.flash = Math.max(0, e.flash - dt);
     if (e.hp <= 0) continue;
+    const md = e.kind !== 'bird' && !e.fall && soapGround(e.x) ? dt * SOAP_SLOW : dt; // walking step
     if (e.kind === 'wave') {
       e.size = 0.35 + 0.65 * Math.max(0, e.hp) / e.hp0; e.r = 46 * e.size; e.t += dt;
-      e.x += e.dir * e.spd * dt;
+      e.x += e.dir * e.spd * md;
       if (Math.random() < dt * 12) part(e.x - e.dir * 40 * e.size, GROUND - 10 - Math.random() * 40 * e.size, -e.dir * 40, -40, 0.6, 3 + Math.random() * 4, '#7fb52e', 'c');
       const hitSolid = G.solids.some(s => e.x > s.x - 10 && e.x < s.x + s.w + 10) || G.holes.some(h => e.x > h.x - 10 && e.x < h.x + h.w + 10) || G.lakes.some(q => e.x > q.x - 10 && e.x < q.x + q.w + 10) || (G.wall && !G.wall.open && Math.abs(e.x - G.wall.x - 38) < 40);
       const lo = G.arena && G.arena.started ? G.arena.L + 40 : 40, hi = G.L.len - 40;
@@ -791,8 +792,8 @@ function updEnemies(dt) {
         continue;
       }
       e.hop += dt * 6;
-      if (e.belt) { e.x -= e.spd * dt; if (e.x < e.belt.x + 10) { e.hp = 0; e.noCoin = true; } }
-      else { e.x += e.dir * e.spd * dt; if (e.x < e.minX) { e.x = e.minX; e.dir = 1; } if (e.x > e.maxX) { e.x = e.maxX; e.dir = -1; } }
+      if (e.belt) { e.x -= e.spd * md; if (e.x < e.belt.x + 10) { e.hp = 0; e.noCoin = true; } }
+      else { e.x += e.dir * e.spd * md; if (e.x < e.minX) { e.x = e.minX; e.dir = 1; } if (e.x > e.maxX) { e.x = e.maxX; e.dir = -1; } }
       const dx = P.x - e.x;
       if (!e.belt && Math.abs(dx) < 480 && Math.abs(dx) > 70 && G.respawnT <= 0 && !G.demo) {
         e.shootT -= dt;
@@ -811,7 +812,7 @@ function updEnemies(dt) {
     } else if (e.kind === 'worm') {
       // slime worm (sewer): inches along, rears up and spits slime when the kid is near
       e.t += dt; e.rear = Math.max(0, e.rear - dt);
-      if (!e.rear) { e.x += e.dir * (28 + 30 * Math.max(0, Math.sin(e.t * 5))) * dt; if (e.x < e.minX) { e.x = e.minX; e.dir = 1; } if (e.x > e.maxX) { e.x = e.maxX; e.dir = -1; } }
+      if (!e.rear) { e.x += e.dir * (28 + 30 * Math.max(0, Math.sin(e.t * 5))) * md; if (e.x < e.minX) { e.x = e.minX; e.dir = 1; } if (e.x > e.maxX) { e.x = e.maxX; e.dir = -1; } }
       const dx = P.x - e.x;
       if (Math.abs(dx) < 420 && Math.abs(dx) > 60 && G.respawnT <= 0 && !G.demo) {
         e.spitT -= dt;
