@@ -67,13 +67,13 @@ const AREAS = [
     // story: the fire station and its helpers
     { name: 'Fire Station', story: true, ground: [['firehouse'], ['firetruck'], ['firedog'], ['hosereel'], ['ambulance'], ['watertower'], ['policecar'], ['bell'], ['car', 4], ['trafficlight'], ['bench'], ['mailbox']] } ] },
   { name: 'Sandy Beach', theme: 'beach', dirt: 'sand', block: 'stone', icon: 'lighthouse', scenes: [
-    { name: 'Boardwalk', ground: [['hut', 0], ['icecream', 0], ['surfrack'], ['hut', 1]] },
-    { name: 'Harbor', ground: [['boat', 0], ['lighthouse'], ['boat', 1]] },
-    { name: 'Sand Dunes', ground: [['lifeguard'], ['umbrella'], ['icecream', 1]] } ] },
+    { name: 'Boardwalk', story: true, ground: [['busstop'], ['bus', 1], ['bikeshare'], ['surfshop'], ['surfrack'], ['hut', 0], ['bench'], ['icecream', 0], ['beachshower'], ['arcade'], ['popcorn'], ['trash'], ['hut', 1], ['foodtruck'], ['lifeguard'], ['bench'], ['car', 2], ['vending']] },
+    { name: 'Harbor', story: true, ground: [['baitshop'], ['boat', 0], ['pickup', 1], ['forklift'], ['container', 0], ['boat', 1], ['jetski'], ['boatrental'], ['crane'], ['container', 2], ['van'], ['boat', 2], ['policecar'], ['bench'], ['lighthouse'], ['trash']] },
+    { name: 'Sand Dunes', story: true, ground: [['dunebuggy'], ['beachshower'], ['lifeguard'], ['surfrack'], ['hut', 0], ['jetski'], ['icecream', 1], ['pickup', 0], ['dunebuggy']] } ] },
   { name: 'Happy Farm', theme: 'farm', dirt: 'mud', block: 'hay', icon: 'barn', scenes: [
-    { name: 'Barnyard', ground: [['barn', 0], ['coop'], ['pig', 0], ['barn', 1]] },
-    { name: 'Corn Fields', ground: [['tractor', 0], ['scarecrow'], ['haywagon'], ['tractor', 1]] },
-    { name: 'Orchard', ground: [['silo'], ['cow'], ['haywagon']] } ] },
+    { name: 'Barnyard', story: true, ground: [['mailbox'], ['house', 1], ['pickup', 0], ['barn', 0], ['trough'], ['pig', 0], ['coop'], ['wheelbarrow'], ['tractor', 0], ['windmill'], ['fence'], ['haywagon'], ['cow'], ['silo'], ['barn', 1], ['trough']] },
+    { name: 'Corn Fields', story: true, ground: [['fruitstand'], ['pickup', 2], ['tractor', 0], ['scarecrow'], ['combine'], ['haywagon'], ['windmill'], ['fence'], ['tractor', 1], ['silo'], ['dumptruck'], ['scarecrow'], ['combine'], ['barn', 1]] },
+    { name: 'Orchard', story: true, ground: [['fruitstand'], ['pickup', 1], ['wheelbarrow'], ['tractor', 1], ['haywagon'], ['cow'], ['trough'], ['windmill'], ['barn', 0], ['silo']] } ] },
   { name: 'Sudsy School', theme: 'school', dirt: 'mud', block: 'crate', icon: 'school', scenes: [
     // story: arriving at school in the morning, then walking all around the schoolyard
     { name: 'Schoolyard', story: true, ground: [['guard'], ['car', 1], ['bus', 2], ['bikerack'], ['flagpole'], ['school'], ['bench'], ['lunchtable'], ['drinkfountain'], ['hoop'], ['tetherball'], ['dome'], ['garden'], ['hutch'], ['portable'], ['lostfound'], ['greenhouse'], ['vending'], ['clock'], ['statue'], ['trash'], ['van'], ['picnic'], ['car', 3], ['icecream', 0], ['mailbox'], ['bike'], ['fence'], ['bell'], ['playhouse'], ['bleachers'], ['cones']] },
@@ -82,21 +82,21 @@ const AREAS = [
     // story: game day at the sports field
     { name: 'Sports Field', story: true, ground: [['bus', 2], ['bleachers'], ['goal'], ['scoreboard'], ['snackbar'], ['dugout'], ['cones'], ['medalstand'], ['goalpost'], ['ballcart'], ['bench'], ['van'], ['drinkfountain'], ['trash'], ['fence']] } ] },
   { name: 'Busy Airport', theme: 'airport', dirt: 'soot', block: 'crate', icon: 'plane', scenes: [
-    { name: 'Runway', ground: [['plane', 0], ['tower'], ['plane', 1]] },
-    { name: 'Hangar', ground: [['helicopter'], ['fueltruck'], ['helicopter']] },
-    { name: 'Terminal', ground: [['cart'], ['bus', 0], ['vending']] } ] },
+    { name: 'Runway', story: true, ground: [['bus', 0], ['cart'], ['stairtruck'], ['plane', 0], ['fueltruck'], ['windsock'], ['tower'], ['cart'], ['plane', 1], ['firetruck'], ['stairtruck'], ['plane', 2], ['van'], ['windsock']] },
+    { name: 'Hangar', story: true, ground: [['hangar'], ['helicopter'], ['toolbench'], ['forklift'], ['fueltruck'], ['plane', 1], ['pickup', 1], ['cart'], ['hangar'], ['helicopter'], ['stairtruck'], ['van'], ['windsock']] },
+    { name: 'Terminal', story: true, ground: [['car', 4], ['busstop'], ['bus', 0], ['cart'], ['bench'], ['vending'], ['newsstand'], ['cafe'], ['van'], ['cart']] } ] },
   { name: 'Carnival', theme: 'carnival', dirt: 'slime', block: 'crate', icon: 'ferris', scenes: [
-    { name: 'Big Rides', ground: [['ferris'], ['carousel'], ['teacup', 0]] },
-    { name: 'Game Alley', ground: [['popcorn'], ['balloonstand'], ['icecream', 0]] },
-    { name: 'Big Top', ground: [['circustent'], ['cannon'], ['balloonstand']] } ] },
+    { name: 'Big Rides', story: true, ground: [['ticketbooth'], ['carousel'], ['bumpercar', 0], ['bumpercar', 1], ['teacup', 0], ['ferris'], ['popcorn'], ['teacup', 1], ['bench'], ['bumpercar', 2], ['carousel'], ['trash'], ['ferris'], ['balloonstand']] },
+    { name: 'Game Alley', story: true, ground: [['gamebooth', 0], ['popcorn'], ['gamebooth', 1], ['balloonstand'], ['hotdog'], ['gamebooth', 2], ['icecream', 0], ['bench'], ['foodtruck'], ['trash'], ['gamebooth', 1], ['popcorn']] },
+    { name: 'Big Top', story: true, ground: [['ticketbooth'], ['circuswagon'], ['popcorn'], ['balloonstand'], ['cannon'], ['circuswagon'], ['bench'], ['circustent']] } ] },
   { name: 'Train Station', theme: 'station', dirt: 'soot', block: 'crate', icon: 'train', scenes: [
-    { name: 'Platform 9', ground: [['train'], ['wagon', 0], ['bench'], ['clock']] },
-    { name: 'Freight Yard', ground: [['freightcar', 0], ['freightcar', 1], ['wagon', 1]] },
-    { name: 'Ticket Hall', ground: [['ticketbooth'], ['vending'], ['clock']] } ] },
+    { name: 'Platform 9', story: true, ground: [['busstop'], ['ticketbooth'], ['clock'], ['bench'], ['vending'], ['train'], ['wagon', 0], ['newsstand'], ['cart'], ['phonebooth'], ['wagon', 1], ['bench'], ['trash'], ['clock']] },
+    { name: 'Freight Yard', story: true, ground: [['forklift'], ['container', 0], ['freightcar', 0], ['tanker'], ['container', 1], ['crane'], ['freightcar', 1], ['dumptruck'], ['container', 3], ['tanker'], ['pipestack'], ['forklift'], ['freightcar', 0]] },
+    { name: 'Ticket Hall', story: true, ground: [['ticketbooth'], ['clock'], ['bench'], ['vending'], ['newsstand'], ['cafe'], ['phonebooth'], ['trash']] } ] },
   { name: 'Sludge Castle', theme: 'swamp', dirt: 'slime', block: 'stone', icon: 'gate', scenes: [
-    { name: 'Stinky Swamp', ground: [['swamphut'], ['cauldron'], ['gargoyle']] },
-    { name: 'Castle Gate', ground: [['gate'], ['knight'], ['knight']] },
-    { name: 'Throne Room', ground: [['machine'], ['throne'], ['knight']] } ] }
+    { name: 'Stinky Swamp', story: true, ground: [['swamphut'], ['boat', 0], ['footbridge'], ['frogstatue'], ['well'], ['swamphut'], ['cauldron'], ['wheelbarrow'], ['gargoyle'], ['footbridge']] },
+    { name: 'Castle Gate', story: true, ground: [['haywagon'], ['well'], ['catapult'], ['knight'], ['gargoyle'], ['cannon'], ['statue'], ['catapult'], ['fountain'], ['knight'], ['gate']] },
+    { name: 'Throne Room', story: true, ground: [['knight'], ['statue'], ['knight'], ['fountain'], ['machine'], ['throne']] } ] }
 ];
 const LEVEL_COUNT = AREAS.length * 3;
 

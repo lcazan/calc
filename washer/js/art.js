@@ -221,6 +221,130 @@ const OBJ = {
     rrect(c, 0, 70, 30, 10, 5); paint(c, '#c9ced6', 2.5); rrect(c, 170, 70, 30, 10, 5); paint(c, '#c9ced6', 2.5);
     wheel(c, 52, 80, 16); wheel(c, 150, 80, 16);
   } },
+  // ---- story things for Beach, Farm, Airport, Carnival, Train Station, Castle (v1.42)
+  surfshop: { w: 300, h: 230, snd: 'chime', draw(c) {
+    rrect(c, 10, 60, 280, 170, 4); paint(c, '#7fd3e6');
+    for (let y = 72; y < 228; y += 16) line(c, 12, y, 288, y, 'rgba(0,0,0,.12)', 2);
+    poly(c, [0, 66, 30, 30, 270, 30, 300, 66]); paint(c, '#ffd23f'); txt(c, 'SURF SHOP', 150, 48, 22, '#2a2140');
+    win(c, 30, 96, 90, 70); rrect(c, 160, 110, 54, 120, 4); paint(c, '#ff7eb6'); win(c, 230, 96, 50, 70);
+    for (const [x, col] of [[36, '#ef4a3c'], [62, '#43c46b'], [88, '#ffb627']]) { ell(c, x, 196, 10, 32); paint(c, col, 2.5); }
+  } },
+  arcade: { w: 300, h: 240, snd: 'jingle', draw(c) {
+    rrect(c, 8, 70, 284, 170, 4); paint(c, '#9b6bd8');
+    rrect(c, 0, 30, 300, 50, 10); paint(c, '#2a2140'); txt(c, 'ARCADE', 150, 56, 30, '#ffd23f');
+    for (let i = 0; i < 9; i++) { circ(c, 22 + i * 32, 36, 5); paint(c, ['#ff5a5a', '#ffd23f', '#43c46b'][i % 3], 1.5); }
+    rrect(c, 110, 120, 80, 120, 6); paint(c, '#bfe7ff'); line(c, 150, 120, 150, 240, OUT, 3);
+    for (const x of [30, 210]) { rrect(c, x, 110, 60, 90, 6); paint(c, '#ff7eb6'); rrect(c, x + 10, 120, 40, 30, 3); paint(c, '#2e2a36', 2); circ(c, x + 30, 170, 6); paint(c, '#ffd23f', 2); }
+  } },
+  beachshower: { w: 90, h: 220, snd: 'chime', draw(c) {
+    rrect(c, 10, 200, 70, 20, 4); paint(c, '#c9ced6'); rrect(c, 38, 30, 14, 172, 4); paint(c, '#3a8cf0');
+    rrect(c, 38, 24, 48, 12, 5); paint(c, '#3a8cf0'); ell(c, 76, 42, 14, 7); paint(c, '#d5d9e0');
+    rrect(c, 22, 120, 46, 10, 4); paint(c, '#ffd23f', 2);
+  } },
+  baitshop: { w: 240, h: 190, snd: 'chime', draw(c) {
+    rrect(c, 10, 50, 220, 140, 3); paint(c, '#b5895a');
+    for (let x = 14; x < 226; x += 18) line(c, x, 54, x, 186, 'rgba(0,0,0,.18)', 2);
+    poly(c, [0, 56, 120, 6, 240, 56]); paint(c, '#5a7d8c'); rrect(c, 40, 64, 160, 28, 4); paint(c, '#fff', 2.5); txt(c, 'BAIT & TACKLE', 120, 78, 15, '#2a2140');
+    win(c, 26, 104, 64, 44); rrect(c, 140, 110, 50, 80, 4); paint(c, '#2fb5a8');
+    ell(c, 60, 172, 22, 9); paint(c, '#ff9f1c', 2); poly(c, [80, 172, 92, 162, 92, 182]); paint(c, '#ff9f1c', 2);
+  } },
+  forklift: { w: 190, h: 170, snd: 'honk', draw(c) {
+    rrect(c, 160, 10, 10, 150, 2); paint(c, '#555'); rrect(c, 166, 120, 24, 8, 2); paint(c, '#777', 2); rrect(c, 166, 150, 24, 8, 2); paint(c, '#777', 2);
+    rrect(c, 20, 80, 140, 60, 8); paint(c, '#ffb627'); rrect(c, 0, 100, 30, 40, 6); paint(c, '#555');
+    for (const x of [50, 140]) line(c, x, 82, x, 20, OUT, 5); rrect(c, 40, 14, 110, 10, 3); paint(c, '#ffb627');
+    rrect(c, 70, 60, 44, 24, 4); paint(c, '#2e2a36', 2); wheel(c, 50, 146, 22); wheel(c, 136, 150, 18);
+  } },
+  jetski: { w: 190, h: 90, snd: 'honk', draw(c) {
+    c.beginPath(); c.moveTo(4, 60); c.quadraticCurveTo(10, 86, 60, 86); c.lineTo(180, 86); c.quadraticCurveTo(192, 70, 170, 56); c.lineTo(60, 50); c.closePath(); paint(c, '#fff');
+    rrect(c, 20, 66, 160, 10, 4); paint(c, '#ef4a3c', 2); rrect(c, 70, 34, 60, 20, 8); paint(c, '#2e2a36');
+    line(c, 140, 50, 150, 18, OUT, 5); line(c, 136, 18, 166, 18, OUT, 6);
+    rrect(c, 0, 82, 190, 8, 3); paint(c, '#8e9ba6', 2);
+  } },
+  dunebuggy: { w: 220, h: 120, snd: 'honk', draw(c) {
+    for (const [a, b] of [[40, 70], [70, 18], [150, 18], [180, 70]]) line(c, a, 70, b, 18, OUT, 6);
+    line(c, 70, 18, 150, 18, OUT, 6); rrect(c, 20, 66, 180, 28, 8); paint(c, '#ff9f1c');
+    rrect(c, 90, 46, 36, 24, 4); paint(c, '#2e2a36', 2); wheel(c, 46, 96, 24); wheel(c, 176, 96, 24);
+  } },
+  pickup: { w: 230, h: 120, snd: 'honk', draw(c, w, h, v) {
+    const col = ['#e8443a', '#3a8cf0', '#43c46b'][v % 3];
+    rrect(c, 4, 54, 222, 40, 10); paint(c, col); poly(c, [110, 56, 124, 12, 196, 12, 214, 56]); paint(c, col);
+    poly(c, [130, 52, 138, 20, 190, 20, 202, 52]); paint(c, '#bfe7ff', 2.5); rrect(c, 4, 40, 100, 18, 3); paint(c, col);
+    for (let x = 18; x < 100; x += 20) { rrect(c, x, 30, 14, 12, 2); paint(c, '#e8c26a', 2); }
+    wheel(c, 54, 98, 20); wheel(c, 176, 98, 20);
+  } },
+  windmill: { w: 160, h: 320, snd: 'chime', draw(c) {
+    for (const [a, b] of [[40, 80], [120, 80]]) line(c, a, 320, b, 70, OUT, 5);
+    for (let y = 120; y < 320; y += 50) line(c, 40 + (320 - y) * 0.03, y, 120 - (320 - y) * 0.03, y, OUT, 3);
+    rrect(c, 66, 60, 28, 20, 4); paint(c, '#c9ced6');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; poly(c, [80, 64, 80 + Math.cos(a - 0.12) * 62, 64 + Math.sin(a - 0.12) * 62, 80 + Math.cos(a + 0.12) * 62, 64 + Math.sin(a + 0.12) * 62]); paint(c, i % 2 ? '#e2e6ec' : '#ef4a3c', 1.5); }
+    circ(c, 80, 64, 10); paint(c, '#555'); poly(c, [96, 60, 150, 50, 150, 78, 96, 68]); paint(c, '#e2e6ec');
+  } },
+  combine: { w: 330, h: 200, snd: 'honk', draw(c) {
+    rrect(c, 70, 60, 220, 100, 8); paint(c, '#43c46b'); rrect(c, 180, 14, 90, 60, 6); paint(c, '#43c46b'); win(c, 192, 24, 66, 40);
+    rrect(c, 0, 120, 90, 50, 4); paint(c, '#ffd23f'); for (let x = 8; x < 88; x += 14) line(c, x, 124, x, 166, 'rgba(0,0,0,.3)', 3);
+    line(c, 100, 70, 40, 20, OUT, 12); line(c, 100, 70, 40, 20, '#43c46b', 8);
+    wheel(c, 130, 166, 34); wheel(c, 260, 174, 24);
+  } },
+  trough: { w: 170, h: 70, snd: 'splash', draw(c) {
+    poly(c, [0, 10, 170, 10, 156, 60, 14, 60]); paint(c, '#9aa0ab'); ell(c, 85, 16, 76, 6); paint(c, '#6fc3ff', 2);
+    for (const x of [24, 146]) { rrect(c, x - 6, 58, 12, 12, 2); paint(c, '#555', 2); }
+  } },
+  stairtruck: { w: 260, h: 200, snd: 'honk', draw(c) {
+    rrect(c, 0, 130, 260, 44, 8); paint(c, '#f6f2ea'); win(c, 200, 140, 44, 24);
+    poly(c, [40, 132, 170, 20, 196, 20, 70, 132]); paint(c, '#c9ced6');
+    for (let i = 1; i < 9; i++) line(c, 40 + i * 14.5, 132 - i * 12.5, 70 + i * 14.5, 132 - i * 12.5, OUT, 2.5);
+    line(c, 70, 100, 196, -0 + 4, OUT, 4); rrect(c, 166, 14, 40, 10, 3); paint(c, '#ffb627', 2);
+    wheel(c, 50, 178, 20); wheel(c, 214, 178, 20);
+  } },
+  windsock: { w: 120, h: 260, snd: 'chime', draw(c) {
+    rrect(c, 14, 30, 8, 230, 2); paint(c, '#9aa0ab');
+    for (let i = 0; i < 5; i++) { const x = 22 + i * 18, s = 22 - i * 2.5; poly(c, [x, 40 - s + 22, x + 18, 40 - s + 22 + 2.5, x + 18, 40 + s + 22 - 2.5, x, 40 + s + 22]); paint(c, i % 2 ? '#fff' : '#ff6f2a', 2); }
+  } },
+  hangar: { w: 340, h: 260, snd: 'jet', draw(c) {
+    c.beginPath(); c.moveTo(0, 260); c.lineTo(0, 110); c.quadraticCurveTo(170, -30, 340, 110); c.lineTo(340, 260); c.closePath(); paint(c, '#c9ced6');
+    for (let x = 30; x < 330; x += 30) line(c, x, 80, x, 258, 'rgba(0,0,0,.12)', 2);
+    rrect(c, 60, 120, 220, 140, 3); paint(c, '#7a8794'); for (let x = 60; x < 280; x += 55) line(c, x, 122, x, 258, OUT, 2.5);
+    txt(c, 'HANGAR 3', 170, 98, 22, '#2a2140');
+  } },
+  bumpercar: { w: 150, h: 90, snd: 'honk', draw(c, w, h, v) {
+    line(c, 100, 50, 100, 0, OUT, 4); circ(c, 100, 0, 5); paint(c, '#ffd23f', 2);
+    rrect(c, 4, 44, 142, 36, 16); paint(c, ['#ef4a3c', '#3a8cf0', '#43c46b'][v % 3]); rrect(c, 0, 70, 150, 16, 8); paint(c, '#2e2a36');
+    rrect(c, 40, 30, 50, 24, 6); paint(c, '#2e2a36', 2); circ(c, 110, 44, 10); paint(c, '#555', 2);
+  } },
+  gamebooth: { w: 220, h: 220, snd: 'jingle', draw(c, w, h, v) {
+    const col = ['#ef4a3c', '#3a8cf0', '#9b6bd8'][v % 3];
+    for (const x of [8, 204]) { rrect(c, x, 40, 8, 180, 2); paint(c, '#8a5a2b'); }
+    for (let i = 0; i < 8; i++) { poly(c, [i * 27.5, 20, i * 27.5 + 27.5, 20, i * 27.5 + 27.5, 54, i * 27.5, 54]); paint(c, i % 2 ? '#fff' : col, 2); }
+    rrect(c, 40, 0, 140, 26, 6); paint(c, '#ffd23f'); txt(c, ['RING TOSS', 'DUCK POND', 'HOOPS'][v % 3], 110, 14, 15, '#2a2140');
+    rrect(c, 0, 150, 220, 70, 4); paint(c, col);
+    for (let i = 0; i < 5; i++) { ell(c, 34 + i * 38, 110, 14, 18); paint(c, ['#ff7eb6', '#ffd23f', '#43c46b', '#7fd3e6', '#ff9f1c'][i], 2); }
+  } },
+  circuswagon: { w: 280, h: 200, snd: 'jingle', draw(c) {
+    rrect(c, 10, 40, 260, 120, 8); paint(c, '#e8443a'); rrect(c, 0, 26, 280, 22, 6); paint(c, '#ffd23f');
+    for (let x = 30; x < 260; x += 26) { rrect(c, x, 56, 8, 90, 3); paint(c, '#ffd23f', 2); }
+    txt(c, 'CIRCUS', 140, 37, 18, '#e8443a'); wheel(c, 60, 170, 30); wheel(c, 220, 170, 30);
+  } },
+  container: { w: 300, h: 150, snd: 'honk', draw(c, w, h, v) {
+    rrect(c, 0, 4, 300, 146, 3); paint(c, ['#3a8cf0', '#e8443a', '#ff9f1c', '#43c46b'][v % 4]);
+    for (let x = 14; x < 290; x += 16) line(c, x, 10, x, 144, 'rgba(0,0,0,.18)', 3);
+    for (const x of [230, 262]) line(c, x, 14, x, 140, OUT, 4);
+    txt(c, 'SUDS LINE', 110, 74, 24, 'rgba(255,255,255,.85)');
+  } },
+  tanker: { w: 300, h: 150, snd: 'honk', draw(c) {
+    rrect(c, 10, 18, 280, 96, 48); paint(c, '#2e2a36'); rrect(c, 30, 30, 240, 10, 5); c.fillStyle = 'rgba(255,255,255,.2)'; c.fill();
+    rrect(c, 130, 4, 40, 18, 4); paint(c, '#555'); rrect(c, 0, 110, 300, 14, 3); paint(c, '#555');
+    txt(c, 'MILK', 150, 72, 26, '#fff'); wheel(c, 50, 134, 15); wheel(c, 90, 134, 15); wheel(c, 210, 134, 15); wheel(c, 250, 134, 15);
+  } },
+  catapult: { w: 230, h: 170, snd: 'chime', draw(c) {
+    rrect(c, 10, 110, 210, 24, 4); paint(c, '#8a5a2b'); poly(c, [80, 112, 110, 40, 140, 112]); paint(c, '#a86a32');
+    line(c, 110, 60, 30, 8, OUT, 12); line(c, 110, 60, 30, 8, '#c98a45', 8); ell(c, 26, 10, 20, 10); paint(c, '#6b3f22');
+    wheel(c, 44, 140, 26); wheel(c, 186, 140, 26);
+  } },
+  well: { w: 150, h: 180, snd: 'splash', draw(c) {
+    rrect(c, 10, 110, 130, 70, 8); paint(c, '#8e8a9c'); for (let y = 126; y < 178; y += 16) line(c, 12, y, 138, y, 'rgba(0,0,0,.2)', 2);
+    for (const x of [20, 122]) { rrect(c, x, 30, 10, 84, 2); paint(c, '#8a5a2b'); }
+    poly(c, [0, 40, 75, 0, 150, 40]); paint(c, '#c0392b'); line(c, 75, 50, 75, 90, OUT, 2); rrect(c, 62, 88, 26, 22, 3); paint(c, '#a86a32');
+  } },
   // treasure chest (v1.41): only up high, optional (count false); v 1 = washed and open, full of gold
   chest: { w: 96, h: 74, snd: 'chime', count: false, draw(c, w, h, v) {
     if (v) {
