@@ -127,29 +127,32 @@ function buildLevel(i, seed) {
   const coinRow = (x0, x1, y) => { const n = Math.max(2, Math.min(6, Math.floor((x1 - x0) / 50))); for (let q = 0; q < n; q++) L.wet.push([Math.round(x0 + (x1 - x0) * (q + 0.5) / n), y - 45, 'c']); };
   // what waits on top of a high part from x0 to x1 at height y: a chest (wash it, it opens: coins) or a row of coins
   const treat = (x0, x1, y, chest) => { if (chest && x1 - x0 >= W('chest') + 40) L.objs.push(['chest', Math.round((x0 + x1 - W('chest')) / 2), 0, y]); else coinRow(x0 + 20, x1 - 20, y); };
-  // get up to height h starting at x (ladder, one-sided block steps, or a lift ride); x ends where the high part starts
+  // get up to height h starting at x (ladder, one-sided block steps, a lift ride, or two floating steps the ground path runs under); x ends where the high part starts
   const upTo = (h, how) => {
-    if (how === 'steps') { for (let s = 1; s * 70 < h; s++) { L.solids.push([blk, x, 70, s * 70]); x += 70; } }
+    if (how === 'float') { L.plats.push([x, GROUND - 80, 110, 'float'], [x + 160, GROUND - 155, 110, 'float']); x += 290; }
+    else if (how === 'steps') { for (let s = 1; s * 70 < h; s++) { L.solids.push([blk, x, 70, s * 70]); x += 70; } }
     else if (how === 'lift') { L.plats.push([x, GROUND - 20, 110, 'lift', GROUND - h]); x += 122; }
     else if (how === 'tog') { L.toggles.push([x, 110, 24, h - 30]); x += 110; }
     else if (how === 'ladder') ladder(x - 4, GROUND - h);
   };
-  // come down from height h at x (the right edge of the high part): a ladder (walking off the edge grabs it), or steps of under 130
+  // come down from height h at x (the right edge of the high part): a ladder (walking off the edge grabs it), two floating steps, or block steps of under 130
   const downFrom = (h, how) => {
     if (how === 'ladder') { ladder(x + 14, GROUND - h); x += 50; }
+    else if (how === 'float') { L.plats.push([x + 40, GROUND - 155, 110, 'float'], [x + 200, GROUND - 80, 110, 'float']); x += 310; }
     else { let y = h; while (y > 120) { y -= 110; L.solids.push([blk, x, 70, y]); x += 70; } }
     x += 110;
   };
-  // sky path: an optional walkway up high over a stretch crawling with mud monsters (skip them with weak gear)
+  // sky path: an optional walkway up high over a stretch crawling with mud monsters (skip them with weak gear);
+  // nothing on the ground blocks the path below, so the kid chooses: go up, or walk on and fight (owner, 2026-11-27)
   const sky = () => {
-    const h = 200 + Math.round(r() * 30);
-    upTo(h, pickOf(['ladder', 'steps', 'lift']));
+    const h = 200 + Math.round(r() * 30), up = pickOf(['ladder', 'float']);
+    upTo(h, up);
     const x0 = x, len = 600 + Math.round(d * 200) + Math.round(r() * 120);
     L.plats.push([x0, GROUND - h, len, 'wood']);
     treat(x0, x0 + len * 0.45, GROUND - h, false); treat(x0 + len * 0.55, x0 + len, GROUND - h, r() < 0.3);
     for (let j = 0, n = Math.max(2, Math.round((3 + d * 5) * mm)); j < n; j++) L.blobs.push([Math.round(x0 + 80 + (len - 160) * (j + 0.5) / n), 70]);
     x = x0 + len;
-    downFrom(h, pickOf(['ladder', 'steps']));
+    downFrom(h, up === 'float' ? 'ladder' : pickOf(['ladder', 'float']));
   };
   // a wall too tall to jump: climb it one way, get down the other side another way; coins or a chest on top
   const wall = (h, up, down) => {
@@ -165,7 +168,7 @@ function buildLevel(i, seed) {
   const bonus = () => {
     const h = 220 + Math.round(r() * 20), lw = 240;
     if (r() < 0.5) upTo(h, 'ladder');
-    else { L.plats.push([x, GROUND - 80, 110, 'float'], [x + 160, GROUND - 155, 110, 'float']); x += 290; }
+    else upTo(h, 'float');
     L.plats.push([x, GROUND - h, lw, 'wood']);
     treat(x, x + lw, GROUND - h, r() < 0.6);
     x += lw;
