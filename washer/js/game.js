@@ -581,7 +581,6 @@ function updSpray(dt) {
   }
   if (!G.demo && !free) P.tank = Math.max(0, P.tank - 7 * dt);
   const sh = showerOn();
-  if (SAVE.up.soap && !G.demo && !sh) { if (G.aim.y > GROUND - 50 && !holeAt(G.aim.x, -20) && !lakeCol(G.aim.x, -20)) G.soapG[Math.floor(G.aim.x / SOAP_CELL)] = 1; if (Math.random() < dt * 10) bubbles(G.aim.x, G.aim.y, 1); }
   // never spray behind the kid: after turning around (or a respawn) restart the stream in front
   if ((G.aim.x - hx) * P.face < 16) { G.aim.x = hx + P.face * 40; G.aim.y = hy + 10; G.tgt = null; }
   // choose a target
@@ -691,7 +690,7 @@ function wetHit(b, py, objs, rad) {
 // in arcs that land spread out from near the kid to the jet's full reach along the aim line (each thrown at the slowest speed that reaches its spot) and falls with gravity.
 // Needs Soap. Drops fly through objects (they wash no dirt), burst on monsters and slime balls (hurting them a little) and make soapy ground where they land. Not on the fire truck.
 const SHOWER_RATE = 70, SHOWER_G = 900, SHOWER_SHARE = 0.14; // drops per s, their gravity, each drop's share of one second of stream on a monster
-function showerOn() { return SAVE.up.shower && SAVE.up.soap && SAVE.shw && !G.demo && !(G.truck && G.truck.on); }
+function showerOn() { return SAVE.up.soap && SAVE.shw && !G.demo && !(G.truck && G.truck.on); }
 function showerSpray(dt, R, basePerS, boost) {
   const P = G.p, [nx, ny] = nozzleWorld(), tn = Math.tan(P.aimA);
   G.showerN = Math.min(4, (G.showerN || 0) + SHOWER_RATE * dt);
@@ -1515,5 +1514,5 @@ function hud() {
   G = G0;
   hudSet('progTxt', 'pl', label, (el, v) => { el.textContent = v === 'boss' ? 'Sir Sludgington' : v; document.getElementById('prog').classList.toggle('boss', v === 'boss'); });
   hudSet('bBalloon', 'b', SAVE.up.balloon ? (P.balloonT > 0 ? 'w' : 'r') : '', (el, v) => { el.classList.toggle('hidden', !v); el.classList.toggle('wait', v === 'w'); });
-  hudSet('tools', 'n', [SAVE.up.hose, SAVE.up.storm, SAVE.storms, !!G.storm, SAVE.up.shower, SAVE.shw].join(), UI.drawTools);
+  hudSet('tools', 'n', [SAVE.up.hose, SAVE.up.storm, SAVE.storms, !!G.storm, SAVE.up.soap, SAVE.shw].join(), UI.drawTools);
 }

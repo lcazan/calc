@@ -34,7 +34,7 @@ const HOSE_LEN = 450;
 // coins floating in rows (coin rows, tunnels) are worth 5 each (v1.43)
 const ROW_COIN = 5;
 // gadgets (v1.36): jet boots hover, water balloons, rainbow water (looks only)
-const BOOTS_COST = 150, BALLOON_COST = 120, RAINBOW_COST = 60, SHOWER_COST = 100;
+const BOOTS_COST = 150, BALLOON_COST = 120, RAINBOW_COST = 60, SHOWER_COST = 100; // SHOWER_COST: only for refunding the old separate shower head (v1.49)
 const JET_TIME = 1.2, JET_UP = 2, JET_UP_COST = [120, 200, 300]; // seconds of hover per jump; +2 s per jet boots power upgrade (3, v1.48)
 // storm machine (v1.37): each refill is one thunderstorm, here and now, washing monsters (and Sir Sludgington) in its area
 const STORM_COST = 250, STORM_REFILL_COST = 40, STORM_MAX = 9;  // the machine comes with 1 storm; refills up to STORM_MAX
