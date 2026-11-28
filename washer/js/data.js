@@ -38,7 +38,7 @@ const BOOTS_COST = 150, BALLOON_COST = 120, RAINBOW_COST = 60, SHOWER_COST = 100
 const JET_TIME = 1.2, JET_UP = 2, JET_UP_COST = [120, 200, 300]; // seconds of hover per jump; +2 s per jet boots power upgrade (3, v1.48)
 // storm machine (v1.37): each refill is one thunderstorm, here and now, washing monsters (and Sir Sludgington) in its area
 const STORM_COST = 250, STORM_REFILL_COST = 40, STORM_MAX = 9;  // the machine comes with 1 storm; refills up to STORM_MAX
-const STORM_TIME = 8, STORM_W = 600, STORM_POW = 1.6, STORM_BOSS = 0.25; // seconds, half-width of the rain, monster damage/s, boss wash
+const STORM_TIME = 8, STORM_W = 600, STORM_POW = 1.6; // seconds, half-width of the rain, monster (and boss) damage/s
 const BALLOON_CD = 1, BALLOON_WATER = 8, BALLOON_R = 90;        // wait between throws, tank water per balloon, splash radius
 const HATS = { none: 0, cap: 15, helmet: 25, cowboy: 30, pirate: 40, wizard: 45, propeller: 60, crown: 80 };
 const HAT_NAMES = { none: 'No hat', cap: 'Cap', helmet: 'Fire helmet', cowboy: 'Cowboy hat', pirate: 'Pirate hat', wizard: 'Wizard hat', propeller: 'Propeller hat', crown: 'Crown' };

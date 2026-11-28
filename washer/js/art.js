@@ -1593,9 +1593,7 @@ function drawLadder(c, x, top) {
 }
 function drawHydrant(c, x, active) {
   const y = GROUND;
-  rrect(c, x - 14, y - 46, 28, 46, 6); paint(c, '#e8443a'); rrect(c, x - 18, y - 52, 36, 9, 4); paint(c, '#c0302a');
-  ell(c, x, y - 52, 10, 9); paint(c, '#e8443a'); rrect(c, x - 22, y - 34, 44, 10, 4); paint(c, '#c0302a');
-  rrect(c, x - 18, y - 6, 36, 6, 2); paint(c, '#c0302a', 2);
+  hydrantBody(c, x, '#e8443a', '#c0302a');
   // checkpoint flag
   line(c, x + 26, y, x + 26, y - 80, OUT, 3);
   poly(c, [x + 26, y - 80, x + 52, y - 72, x + 26, y - 64]); paint(c, active ? '#43c46b' : '#bbb', 2);
@@ -2009,26 +2007,32 @@ function drawHurdle(c, s) {
   circ(c, x + w / 2, y - 10, 6); paint(c, on ? '#ffd23f' : '#b58a1a', 2);
   if (on) { c.globalAlpha = 0.35; circ(c, x + w / 2, y - 10, 13); c.fillStyle = '#fff27a'; c.fill(); c.globalAlpha = 1; }
 }
-// slime tower: shoots slime blobs straight ahead; stomping its top plugs it (v1.18)
+// sick hydrant (slime tower, v1.50): a big green hydrant with a sick face that shoots slime at kid height; once stomped it
+// shrinks over TOWER_SHRINK s to regular-hydrant size while turning red (then the game swaps in a real hydrant)
+function hydrantBody(c, x, body, trim, lw) {
+  const y = GROUND;
+  rrect(c, x - 14, y - 46, 28, 46, 6); paint(c, body, lw); rrect(c, x - 18, y - 52, 36, 9, 4); paint(c, trim, lw);
+  ell(c, x, y - 52, 10, 9); paint(c, body, lw); rrect(c, x - 22, y - 34, 44, 10, 4); paint(c, trim, lw);
+  rrect(c, x - 18, y - 6, 36, 6, 2); paint(c, trim, lw ? lw * 0.67 : 2);
+}
 function drawTower(c, s, t) {
-  const tw = s.tower, x = s.x, y = s.y, w = s.w, h = s.h, off = tw.off;
-  rrect(c, x + 6, y + 26, w - 12, h - 26, 4); paint(c, off ? '#7f8a96' : '#4a5a3a');
-  for (let yy = y + 44; yy < GROUND - 8; yy += 22) line(c, x + 9, yy, x + w - 9, yy, 'rgba(0,0,0,.18)', 2);
-  c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(x + 12, y + 30, 6, h - 34);
-  // barrel at kid height, both sides
-  const by = GROUND - 55, pulse = !off && tw.charge > 0 ? 1 + tw.charge * 0.35 : 1;
-  for (const d of [-1, 1]) { rrect(c, d < 0 ? x - 10 : x + w - 4, by - 13 * pulse, 14, 26 * pulse, 6); paint(c, off ? '#6d7c88' : '#3a4a2c', 2.5); ell(c, d < 0 ? x - 10 : x + w + 10, by, 4, 10 * pulse); c.fillStyle = off ? '#444' : '#9fe03a'; c.fill(); }
-  // cap
-  rrect(c, x, y, w, 28, 8); paint(c, off ? '#9aa0ab' : '#5f7a3a');
-  if (!off) {
-    for (let q = 0; q < 3; q++) { const dx = x + 14 + q * (w - 28) / 2, dl = 6 + Math.sin(t * 3 + q * 2) * 4; ell(c, dx, y + 28 + dl / 2, 4, dl / 2 + 3); c.fillStyle = '#9fe03a'; c.fill(); }
-    const ex = x + w / 2; ell(c, ex - 12, y + 12, 6, 7); paint(c, '#fff', 2); ell(c, ex + 12, y + 12, 6, 7); paint(c, '#fff', 2);
-    circ(c, ex - 11, y + 14, 3); c.fillStyle = OUT; c.fill(); circ(c, ex + 13, y + 14, 3); c.fill();
-    line(c, ex - 20, y + 2, ex - 6, y + 7, OUT, 3); line(c, ex + 20, y + 2, ex + 6, y + 7, OUT, 3);
-  } else {
-    rrect(c, x + w / 2 - 16, y - 10, 32, 14, 5); paint(c, '#c98a45', 2.5);
-    const ex = x + w / 2; c.beginPath(); c.arc(ex - 11, y + 14, 5, Math.PI, 0); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(ex + 11, y + 14, 5, Math.PI, 0); c.stroke();
-  }
+  const tw = s.tower, k = tw.off ? Math.min(1, (tw.sh || 0) / TOWER_SHRINK) : 0, e = k * k * (3 - 2 * k), cx = s.x + s.w / 2;
+  const wob = tw.off ? Math.sin(k * 18) * 0.06 * (1 - k) : 0; // wobbles as it shrinks
+  const sx = (s.w / 44) * (1 - e) + e + wob, sy = ((s.h + 6) / 61) * (1 - e) + e - wob;
+  const mixC = (a, b) => `rgb(${[0, 1, 2].map(n => Math.round(a[n] + (b[n] - a[n]) * e)).join(',')})`;
+  c.save(); c.translate(cx, GROUND); c.scale(sx, sy); c.translate(-cx, -GROUND);
+  hydrantBody(c, cx, mixC([127, 170, 60], [232, 68, 58]), mixC([86, 122, 40], [192, 48, 42]), 3 / ((sx + sy) / 2));
+  c.restore();
+  if (tw.off) return;
+  // side nozzles at kid height swell before a shot
+  const by = GROUND - 55, pulse = tw.charge > 0 ? 1 + tw.charge * 0.35 : 1;
+  for (const d of [-1, 1]) { rrect(c, d < 0 ? s.x - 10 : s.x + s.w - 4, by - 12 * pulse, 14, 24 * pulse, 6); paint(c, '#567a28', 2.5); ell(c, d < 0 ? s.x - 10 : s.x + s.w + 10, by, 4, 9 * pulse); c.fillStyle = '#9fe03a'; c.fill(); }
+  // sick face: droopy eyes, wavy mouth, sweat drop, slime dripping from the cap
+  const fy = s.y + s.h * 0.42;
+  for (const d of [-1, 1]) { ell(c, cx + d * 12, fy, 7, 6); paint(c, '#f4f7d8', 2); circ(c, cx + d * 12, fy + 2, 3); c.fillStyle = OUT; c.fill(); line(c, cx + d * 5, fy - 7, cx + d * 19, fy - 10, OUT, 3); }
+  c.beginPath(); for (let q = 0; q <= 6; q++) { const mx = cx - 12 + q * 4, my = fy + 16 + (q % 2 ? -3 : 3); q ? c.lineTo(mx, my) : c.moveTo(mx, my); } c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
+  ell(c, cx + 24, fy - 6 + Math.sin(t * 2) * 2, 3, 5); c.fillStyle = '#bfe9ff'; c.fill();
+  for (let q = 0; q < 3; q++) { const dx = cx - 16 + q * 16, dl = 6 + Math.sin(t * 3 + q * 2) * 4; ell(c, dx, s.y + 12 + dl / 2, 4, dl / 2 + 3); c.fillStyle = '#9fe03a'; c.fill(); }
 }
 function drawSlimeShot(c, b, t) {
   const d = Math.sign(b.vx) || 1, r = b.r * (0.6 + 0.4 * Math.max(0, b.hp / b.hp0));
@@ -2376,13 +2380,14 @@ function drawLakesFront(c, lakes, tunnels, t, theme) {
   }
 }
 // monster health bar (v1.38): bar plus "n/100", centered on x, top at y; f = health left 0..1
-function drawHpBar(c, x, y, f, w) {
+// health in points (v1.50): hp 1 = 100 points, so a brown blob shows n/100 and the boss n/5000
+function drawHpBar(c, x, y, f, w, max = 100) {
   f = Math.max(0, Math.min(1, f));
-  const h = 10, n = Math.max(1, Math.ceil(f * 100));
+  const h = 10, n = Math.max(1, Math.ceil(f * max));
   rrect(c, x - w / 2 - 2, y - 2, w + 4, h + 4, 6); c.fillStyle = 'rgba(25,30,45,.8)'; c.fill();
   if (f > 0) { rrect(c, x - w / 2, y, w * f, h, 5); c.fillStyle = f > 0.5 ? '#5bd34a' : f > 0.25 ? '#ffc93c' : '#ff5a4a'; c.fill(); }
   c.font = `800 13px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = 3.5; c.strokeStyle = 'rgba(25,30,45,.9)'; c.strokeText(n + '/100', x, y - 10); c.fillStyle = '#fff'; c.fillText(n + '/100', x, y - 10);
+  c.lineWidth = 3.5; c.strokeStyle = 'rgba(25,30,45,.9)'; c.strokeText(n + '/' + max, x, y - 10); c.fillStyle = '#fff'; c.fillText(n + '/' + max, x, y - 10);
 }
 // Slime King (sewer exit boss, v1.38): a big wobbly slime dome with a crown; swells and glows while winding up an attack
 function drawSlimeKing(c, e, t) {

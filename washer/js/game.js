@@ -442,6 +442,7 @@ function updPlayer(dt) {
   if (G.arena && G.arena.started) minX = G.arena.L + 20;
   if (P.inHole) P.x = clamp(P.x, P.inHole.x + 16, P.inHole.x + P.inHole.w - 16);
   P.x = clamp(P.x, minX, maxX);
+  const hold = dirtyHold(); if (P.x > hold) { P.x = Math.max(x0, hold); P.vx = Math.min(P.vx, 0); }
   if (G.lakes.length && !P.inHole && !lakeFree(P.x, P.y)) { P.x = x0; P.vx = 0; } // pond banks and tunnel walls (not in sewer holes, v1.34)
   // y
   const prevY = P.y, wasGround = P.ground, vyBefore = P.vy;
@@ -626,12 +627,10 @@ function updSpray(dt) {
   let got = 0;
   const [nzx, nzy] = nozzleWorld(), wb = waveBlocks(nzx, nzy, G.aim.x, G.aim.y);
   if (wb) { G.aim.x = wb.x; G.aim.y = GROUND - 40 * wb.size; G.tgt = { k: 'en', ref: wb }; }
-  const list = wb ? [] : G.boss && G.boss.st === 'fight' ? G.objs.concat([G.boss.o]) : G.objs;
-  for (const o of list) {
-    if (tooLow(o)) continue;
-    got += washObj(o, G.aim.x, G.aim.y, r, G.boss && o === G.boss.o ? base * G.boss.armor : amt);
-  }
-  for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - G.aim.x, e.y - e.r * 0.7 - G.aim.y) < e.r + r) { e.hp -= dt * boost * gearMult() * (SAVE.up.soap ? 1.33 : 1) / (G.L.tough || 2); e.flash = 0.1; got += 0.01; }
+  const soapF = SAVE.up.soap ? 1.33 : 1;
+  for (const o of wb ? [] : G.objs) if (!tooLow(o)) got += washObj(o, G.aim.x, G.aim.y, r, amt);
+  if (!wb) got += bossHit(G.aim.x, G.aim.y, r, dt * boost * gearMult() * soapF);
+  for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - G.aim.x, e.y - e.r * 0.7 - G.aim.y) < e.r + r) { e.hp -= dt * boost * gearMult() * soapF / (G.L.tough || 2); e.flash = 0.1; got += 0.01; }
   for (const b of G.balls) if (Math.hypot(b.x - G.aim.x, b.y - G.aim.y) < b.r + r) { b.hp -= amt; got += 0.01; }
   for (const s2 of G.solids) if (s2.tog && s2.tog.up && P.onS !== s2 && G.aim.x > s2.x - 12 && G.aim.x < s2.x + s2.w + 12 && G.aim.y > s2.y + 20 && G.aim.y < GROUND + 5) { s2.baseT = (s2.baseT || 0) + dt; got += 0.01; if (s2.baseT >= 0.5) { s2.baseT = 0; flipToggle(s2); G.tgt = null; } }
   for (const pp of G.pipes) { if (!pp.open) continue; const [vx, vy] = valvePos(pp); if (Math.hypot(vx - G.aim.x, vy - G.aim.y) < 30 + r) { pp.hp -= dt; pp.turnT = 0.15; got += 0.01; if (pp.hp <= 0) closeValve(pp); } }
@@ -724,7 +723,8 @@ function dropHit(d) {
 }
 function burstBalloon(x, y, objs) {
   Sfx.splat(); splash(x, y, sprayRainbow() ? rainbow(G.t) : '#9fdcff', 26); part(x, y, 0, -20, 0.5, BALLOON_R * 0.7, 'rgba(255,255,255,.6)', 'm', 0);
-  for (const o of objs) washObj(o, x, y, BALLOON_R, G.boss && o === G.boss.o ? 0.25 * G.boss.armor : 0.9);
+  for (const o of objs) if (!(G.boss && o === G.boss.o)) washObj(o, x, y, BALLOON_R, 0.9);
+  bossHit(x, y, BALLOON_R, 1.2 * gearMult());
   for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - e.r * 0.7 - y) < e.r + BALLOON_R) { e.hp -= 1.2 * gearMult() / (G.L.tough || 2); e.flash = 0.1; }
   for (const s of G.balls) if (Math.hypot(s.x - x, s.y - y) < s.r + BALLOON_R) s.hp -= 3;
 }
@@ -745,7 +745,7 @@ function updStorm(dt) {
   for (const e of G.enemies) if (e.hp > 0 && inZ(e.x)) { e.hp -= pow; e.flash = 0.1; }
   for (const b of G.balls) if (inZ(b.x)) b.hp -= dt * 3;
   const B = G.boss;
-  if (B && B.st === 'fight' && inZ(B.o.x + B.o.w / 2)) { const o = B.o; for (let i = 0; i < 3; i++) washObj(o, o.x + Math.random() * o.w, o.top + Math.random() * (o.y - o.top), 40, dt * STORM_BOSS * B.armor); }
+  if (B && inZ(B.o.x + B.o.w / 2)) { const o = B.o; bossHit(o.x + Math.random() * o.w, o.top + Math.random() * (o.y - o.top), 40, STORM_POW * gearMult() * dt); }
   S.boltT -= dt; S.flash = Math.max(0, S.flash - dt);
   if (S.boltT <= 0) { S.boltT = 0.8 + Math.random() * 1.4; S.flash = 0.25; S.boltX = S.x + (Math.random() - 0.5) * STORM_W * 1.6; G.cam.shake = Math.max(G.cam.shake, 8); Sfx.thunder(); }
   if (Math.random() < dt * 40) part(S.x + (Math.random() - 0.5) * STORM_W * 2, GROUND - 2, (Math.random() - 0.5) * 80, -120, 0.3, 2 + Math.random() * 2, '#cfe9ff', 'c');
@@ -1018,15 +1018,23 @@ function updPipes(dt) {
     Sfx.throw();
   }
 }
-// slime towers fire a slime shot at kid height toward the kid; landing on top plugs them for good
+// sick hydrants (slime towers, look changed in v1.50) fire a slime shot at kid height toward the kid; landing on top cures them:
+// they shrink in TOWER_SHRINK s into a regular red hydrant (refill, checkpoint, hose)
+const TOWER_SHRINK = 0.7;
 function updTowers(dt) {
   const P = G.p;
-  for (const s of G.solids) {
-    const tw = s.tower; if (!tw || tw.off || noMon()) continue;
+  for (const s of G.solids.slice()) {
+    const tw = s.tower; if (!tw) continue;
+    if (tw.off) {
+      tw.sh = (tw.sh || 0) + dt;
+      if (tw.sh >= TOWER_SHRINK) { G.solids.splice(G.solids.indexOf(s), 1); if (P.onS === s) P.onS = null; G.hydrants.push({ x: s.x + s.w / 2, active: false }); sparkleBurst(s.x + s.w / 2, GROUND - 50, 14); Sfx.ding(); }
+      continue;
+    }
+    if (noMon()) continue;
     const cx = s.x + s.w / 2, near = Math.abs(P.x - cx) < 650;
     tw.charge = 0;
     if (!near || G.demo || G.done || G.respawnT > 0) continue;
-    if (cx > G.cam.x && cx < G.cam.x + view.W) hintOnce('tower', 'A slime tower! Jump on top of it to plug it!');
+    if (cx > G.cam.x && cx < G.cam.x + view.W) hintOnce('sickHydrant', 'A sick hydrant! Jump on top of it to make it better!');
     tw.t -= dt; if (tw.t < 0.5) tw.charge = (0.5 - Math.max(0, tw.t)) / 0.5;
     if (tw.t > 0) continue;
     tw.t = (G.L.towerEvery || 2.6) * (0.85 + Math.random() * 0.3);
@@ -1039,8 +1047,8 @@ function plugTower(s) {
   s.tower.off = true; const P = G.p;
   P.vy = -560; P.ground = false; Sfx.pop(); setTimeout(() => Sfx.ding(), 120);
   sparkleBurst(s.x + s.w / 2, s.y, 18, 60); spawnCoins(s.x + s.w / 2, s.y - 20, 3);
-  floatText(s.x + s.w / 2, s.y - 60, 'Plugged!', '#fff', 30);
-  hintOnce('towerPlugged', 'I plugged the slime tower!');
+  floatText(s.x + s.w / 2, s.y - 60, 'All better!', '#fff', 30);
+  hintOnce('hydrantCured', 'I made the hydrant better!');
 }
 // a steady trickle of mud monsters dropping in ahead of the kid while the slime wall is still shut
 function updTrickle(dt) {
@@ -1096,7 +1104,16 @@ function updBalls(dt) {
 }
 // coins per falling heart grow with the level (owner's numbers, halved in v1.30 so hearts come twice as often): 50 / 75 / 100 / 125
 function heartCost() { const i = G ? G.idx : 0; return i < 3 ? 50 : i < 12 ? 75 : i < 27 ? 100 : 125; }
-function gotCoin(n = 1) { for (let i = 0; i < n; i++) { SAVE.coins++; G.lvlCoins++; SAVE.heartAcc = (SAVE.heartAcc || 0) + 1; const hc = heartCost(); if (SAVE.heartAcc >= hc) { SAVE.heartAcc -= hc; SAVE.heartPend = Math.min(3, (SAVE.heartPend || 0) + 1); } } }
+// earning a heart takes its price out of the coins right away (v1.50); waits while 3 hearts are stored or the coins are short (never below 0)
+function gotCoin(n = 1) {
+  for (let i = 0; i < n; i++) {
+    SAVE.coins++; G.lvlCoins++; SAVE.heartAcc = (SAVE.heartAcc || 0) + 1; const hc = heartCost();
+    if (SAVE.heartAcc >= hc && (SAVE.heartPend || 0) < 3 && SAVE.coins >= hc) {
+      SAVE.heartAcc -= hc; SAVE.coins -= hc; SAVE.heartPend = (SAVE.heartPend || 0) + 1;
+      if (G.p) floatText(G.p.x, G.p.y - 130, `Heart earned! -${hc}`, '#ff6f8a', 26);
+    }
+  }
+}
 function updCoins(dt) {
   const P = G.p;
   for (const c of G.coins) {
@@ -1151,6 +1168,24 @@ function updProgress(dt) {
     else { P.x = Math.min(P.x, G.finish - 20); G.nagT -= dt; if (G.nagT <= 0) { G.nagT = 8; kidSay('New mud puddles! Wash them all first!', true); } }
   }
 }
+// a dirty spot still on screen may not scroll off the left (v1.50): the kid stops where the camera would leave it behind.
+// Spots already off screen (re-dirtied later) and high-up objects don't hold; the slime wall still asks for them.
+const HOLD_MARGIN = 40;
+let holdNag = 0;
+function dirtyHold() {
+  if (G.demo) return Infinity;
+  let lx = Infinity;
+  for (const o of G.objs) {
+    if (!o.count || !o.grid || o.done || o.high || o.x > lx || o.x + o.w < G.cam.x || o.x > G.cam.x + view.W) continue;
+    for (let i = 0; i < o.gw; i++) { const x = o.x + (i + 0.5) * CELL; if (x >= lx) break; if (x < G.cam.x) continue;
+      let dirty = false; for (let j = 0; j < o.gh && !dirty; j++) { const k = j * o.gw + i; dirty = o.act[k] && o.grid[k] > 0.06; }
+      if (dirty) { lx = x; break; } }
+  }
+  if (lx === Infinity) return Infinity;
+  const hold = lx - HOLD_MARGIN + view.W * 0.42 - 50; // inverse of updCam's target (facing right)
+  if (G.p.x >= hold - 2 && In.right && G.t > holdNag) { holdNag = G.t + 6; kidSay('I missed a spot! Let me wash it first!', true); }
+  return hold;
+}
 function updCam(dt) {
   const P = G.p, c = G.cam;
   let tx = P.x - view.W * 0.42 + P.face * 50;
@@ -1163,12 +1198,22 @@ function updCam(dt) {
 }
 
 // ---------------------------------------------------------------- boss
+// boss health (v1.50): 50 brown blobs' worth (blob hp 1 = 100 points on the bar). Hits drain it with the monster formula;
+// his dirt washes off only as far as his health has dropped, and he runs away at 0
+const BOSS_HP = 50;
+function bossHit(x, y, r, dmg) {
+  const B = G.boss; if (!B || B.st !== 'fight') return 0;
+  const o = B.o; if (o.done || x < o.x - r || x > o.x + o.w + r || y < o.top - r || y > o.y + r) return 0;
+  B.hp = Math.max(0, B.hp - dmg / (G.L.tough || 2)); B.hitT = 0.25;
+  if (1 - o.rem < B.target * (1 - B.hp / B.hp0)) washObj(o, x, y, r, 1);
+  return 0.01;
+}
 function startBoss() {
   const A = G.arena; A.started = true;
   A.L = Math.max(0, G.L.len - view.W);
   const o = makeObj('boss', 0, GROUND, 0, 'slime', 999 + A.fight);
   G.boss = { o, x: G.L.len - 260, y: -260, vx: 0, vy: 0, face: -1, st: 'enter', t: 0, throwT: 2.5, jumpT: 6, blobT: 8, mood: 'angry', moodT: 0,
-    say: '', sayT: 0, hitT: 0, waveT: 3, sprayedT: 0, atkT: 5, spinT: 0, armor: 1 / (1 + 0.18 * (A.fight - 1)), ground: false, clean: 0, target: bossTarget(A.fight), diff: bossDiff(A.fight), blinkT: 3, blink: 0, tx: 0 };
+    say: '', sayT: 0, hitT: 0, waveT: 3, sprayedT: 0, atkT: 5, spinT: 0, hp: BOSS_HP, hp0: BOSS_HP, ground: false, clean: 0, target: bossTarget(A.fight), diff: bossDiff(A.fight), blinkT: 3, blink: 0, tx: 0 };
   G.checkpoint = A.L + 90; G.hydrants.push({ x: A.L + 60, active: true });
   Sfx.music('boss');
 }
@@ -1190,7 +1235,8 @@ function bossAttack(b, kind, L, R) {
     bossSay(pick(['Sludge SPIN!', 'Spinny slimy time!', 'Wheee, slime everywhere!'])); b.spinT = 1.6; b.spinShot = 0;
   } else {
     bossSay(pick(['Slime bath! Ahhh!', 'A little more slime, please!', 'Ooh, fresh slime!']));
-    const o = b.o; for (let k = 0; k < 4 + f; k++) dirtyAt(o, o.x + 30 + Math.random() * (o.w - 60), o.top + 30 + Math.random() * (o.h - 60), 28);
+    const o = b.o, rem0 = o.rem; for (let k = 0; k < 4 + f; k++) dirtyAt(o, o.x + 30 + Math.random() * (o.w - 60), o.top + 30 + Math.random() * (o.h - 60), 28);
+    b.hp = Math.min(b.hp0, b.hp + (o.rem - rem0) / b.target * b.hp0); // the new slime counts as health again
     splash(b.x, b.y - 100, '#6f9a2a', 30); Sfx.splat();
   }
 }
@@ -1249,7 +1295,7 @@ function updBoss(dt) {
     else if (b.sayT < -6) { bossSay(pick(BOSS_TAUNTS)); if (Math.random() < 0.5) Sfx.laugh(); b.mood = 'laugh'; b.moodT = 1.2; }
     if (Math.abs(P.x - b.x) < 66 && P.y > b.y - 165 && P.y - 86 < b.y) hurtPlayer(b.x);
     b.clean = 1 - o.rem;
-    if (b.clean >= b.target) {
+    if (b.hp <= 0) {
       G.balls.length = 0;
       for (const e of G.enemies) { e.hp = 0; splash(e.x, e.y - 20, '#6f9a2a', 10); }
       G.enemies.length = 0; b.t = 0; b.vx = 0; Sfx.spray(false, false, 0);
@@ -1343,7 +1389,7 @@ function render() {
   for (const b of G.balls) if (b.rain && b.y < GROUND - 10) { ell(c, b.x, GROUND + 2, 16, 5); c.fillStyle = 'rgba(40,90,10,.35)'; c.fill(); }
   for (const e of G.enemies) { if (e.kind === 'blob') drawBlob(c, e, G.t, (G.theme === 'swamp' || G.theme === 'sewer')); else if (e.kind === 'wave') drawWave(c, e, G.t); else if (e.kind === 'worm') drawWorm(c, e, G.t); else if (e.kind === 'king') drawSlimeKing(c, e, G.t); else if (e.kind === 'bouncer') drawBouncer(c, e, G.t); else drawBird(c, e, G.t); }
   // health bars (v1.38): only once a monster has been hit
-  for (const e of G.enemies) if (e.hp > 0 && e.hp < e.hp0 && !e.fall) drawHpBar(c, e.x, e.kind === 'king' ? e.y - 168 : e.kind === 'wave' ? GROUND - 100 * e.size - 16 : e.kind === 'worm' ? e.y - 74 : e.kind === 'bird' ? e.y - 42 : e.y - e.r * 1.6 - 24, e.hp / e.hp0, e.kind === 'king' ? 120 : 64);
+  for (const e of G.enemies) if (e.hp > 0 && e.hp < e.hp0 && !e.fall) drawHpBar(c, e.x, e.kind === 'king' ? e.y - 168 : e.kind === 'wave' ? GROUND - 100 * e.size - 16 : e.kind === 'worm' ? e.y - 74 : e.kind === 'bird' ? e.y - 42 : e.y - e.r * 1.6 - 24, e.hp / e.hp0, e.kind === 'king' ? 120 : 64, Math.round(e.hp0 * 100));
   if (G.boss) drawBoss(c);
   for (const b of G.balls) if (b.shot) drawSlimeShot(c, b, G.t); else drawBall(c, b, G.t, (G.theme === 'swamp' || G.theme === 'sewer'));
   if (G.p.ground && !G.p.inHole) { ell(c, G.p.x, G.p.y + 2, 24, 5); c.fillStyle = 'rgba(0,0,0,.16)'; c.fill(); }
@@ -1437,7 +1483,7 @@ function drawBoss(c) {
   c.save(); c.translate(b.x, b.y + PAD); c.scale(spx, sq); c.translate(-o.w / 2, -o.h);
   drawBossFace(c, PAD, PAD, { clean: b.cleanedAll ? 1 : 1 - o.rem, mood, look: b.face, t: G.t, blink: b.blink > 0, hatHop: b.cleanedAll ? Math.sin(G.t * 6) * 0.1 : 0 });
   c.restore();
-  if (b.clean > 0 && b.clean < b.target && b.st !== 'flee' && b.st !== 'defeat') drawHpBar(c, b.x, b.y + PAD - o.h - 20, 1 - b.clean / b.target, 140);
+  if (b.hp < b.hp0 && b.st !== 'flee' && b.st !== 'defeat') drawHpBar(c, b.x, b.y + PAD - o.h - 20, b.hp / b.hp0, 140, b.hp0 * 100);
 }
 function drawParts(c) {
   for (const p of G.parts) {
@@ -1508,7 +1554,7 @@ function hud() {
   const tankPct = Math.round(P.tank / tankMax() * 100);
   hudSet('tankFill', 't', tankPct + '', (el, v) => { el.style.height = parseInt(v) + '%'; el.parentNode.classList.toggle('low', parseInt(v) < 20); });
   let prog, label; const G0 = G; if (G.under) G = G.under.surf;
-  if (G.boss && G.boss.st !== 'enter') { prog = Math.min(1, G.boss.clean / G.boss.target); label = 'boss'; }
+  if (G.boss && G.boss.st !== 'enter') { prog = 1 - G.boss.hp / G.boss.hp0; label = 'boss'; }
   else { let s = (G.birdsReq || 0) - (G.birdsLeft || 0) + G.pipes.length - (G.valvesLeft || 0); for (const o of G.objs) if (o.count && o.grid) s += 1 - o.rem; prog = G.total ? s / G.total : 1; label = `${G.total - G.left}/${G.total}`; }
   hudSet('progFill', 'p', Math.round(prog * 200), (el, v) => { el.style.width = (v / 2) + '%'; });
   G = G0;
